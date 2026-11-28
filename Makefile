@@ -145,7 +145,7 @@ settime:
 	$(COMPUTER_INFO)
 
 # Dungeon master's tools data (Games > Dungeon master's tools): monsters, spells and items converted from
-# the owner's EncounterPlus compendiums, and treasure tables from the owner's
+# the owner's exported statblocks, and treasure tables from the owner's
 # DMG PDF (tools/ttrpg-dmg.py, pypdf in a venv in $(OUT)), personal use:
 # never in the image or the repo. Plus ttrpg/tables and ttrpg/sessions (an example
 # session): starters already on the Brain are kept, the generated tables replaced.
