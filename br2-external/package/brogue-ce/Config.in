@@ -1,0 +1,6 @@
+config BR2_PACKAGE_BROGUE_CE
+	bool "brogue-ce"
+	select BR2_PACKAGE_NCURSES
+	help
+	  Brogue Community Edition, terminal (ncurses) build. Needs a
+	  100x34 console: deck-roguelike switches to a small font.

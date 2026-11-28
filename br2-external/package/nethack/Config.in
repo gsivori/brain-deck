@@ -1,0 +1,7 @@
+config BR2_PACKAGE_NETHACK
+	bool "nethack"
+	select BR2_PACKAGE_NCURSES
+	help
+	  NetHack 5.0, tty interface. Data in /usr/share/nethack;
+	  deck-roguelike links it into /data/games/nethack, the
+	  game's HACKDIR (saves, scores, bones).

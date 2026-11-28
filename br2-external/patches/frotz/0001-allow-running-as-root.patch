@@ -1,0 +1,19 @@
+brain-deck: everything on the device runs as root (single-user appliance),
+so let frotz start as root too.
+
+--- a/src/curses/ux_init.c
++++ b/src/curses/ux_init.c
+@@ -204,13 +204,6 @@
+ 
+ 	zoptarg = NULL;
+ 
+-#if !defined(WIN32) && !defined(__HAIKU__)
+-	if ((getuid() == 0) || (geteuid() == 0)) {
+-		printf("I won't run as root!\n");
+-		os_quit(EXIT_FAILURE);
+-	}
+-#endif
+-
+ #ifdef WIN32
+ #define HOMEDIR "USERPROFILE"
+ #else

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Charge limit, read by deckd every 5 s (charge_tick in deckd.c):
+#   deck-charge limit   stop at ~90 % (the default, easier on the battery)
+#   deck-charge full    charge to ~100 % (the hardware's 4.2 V limit)
+#   deck-charge toggle  switch between the two
+#   deck-charge         print the current one
+F=/data/.deck/charge-full
+case "$1" in
+full) touch "$F" ;;
+limit) rm -f "$F" ;;
+toggle) if [ -e "$F" ]; then rm -f "$F"; else touch "$F"; fi ;;
+"") ;;
+*) echo "usage: deck-charge [limit|full|toggle]" >&2; exit 2 ;;
+esac
+[ -e "$F" ] && echo full || echo limit

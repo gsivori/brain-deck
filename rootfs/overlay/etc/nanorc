@@ -1,0 +1,5 @@
+# Notes-friendly defaults: wrap long lines on screen (at word boundaries)
+# instead of scrolling sideways.
+set softwrap
+set atblanks
+set autoindent

@@ -1,0 +1,27 @@
+From: brain-deck
+Subject: Add a "deck" voice set: US English, the kal16 voice only
+
+Selected with --with-langvox=deck (FLITE_CONF_OPTS, br2-external/external.mk).
+All voices and languages come to ~19 MB; this set to ~4.7 MB. Its
+install must then skip flite_time (only built with the awb time voice).
+
+--- /dev/null
++++ b/config/deck.lv
+@@ -0,0 +1,6 @@
++#
++#  brain-deck: US English, one voice: kal16 (diphone, 16 kHz). slt sounds
++#  better but synthesizes ~4x slower than real time on the 454 MHz ARM926.
++LEXES += cmulex
++LANGS += usenglish
++VOXES += cmu_us_kal16
+--- a/main/Makefile
++++ b/main/Makefile
+@@ -150,7 +150,7 @@
+ 	do \
+ 	   $(INSTALL) $(BINDIR)/flite_$$i $(DESTDIR)$(INSTALLBINDIR); \
+ 	done
+-	$(INSTALL) -m 755 $(BINDIR)/flite_time $(DESTDIR)$(INSTALLBINDIR)
++	if [ -f $(BINDIR)/flite_time ]; then $(INSTALL) -m 755 $(BINDIR)/flite_time $(DESTDIR)$(INSTALLBINDIR); fi
+ #       The libraries: static and shared (if built)
+ 	cp -pd $(flite_LIBS_deps) $(DESTDIR)$(INSTALLLIBDIR)
+ ifdef SHFLAGS

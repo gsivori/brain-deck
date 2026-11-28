@@ -1,0 +1,29 @@
+#!/bin/sh
+# Bluetooth menu item: pair a keyboard with bluetoothctl.
+# Needs a USB dongle, so the port must be in "USB: Accessories" mode
+# (powered hub). Pairings are kept in /data/.deck/bluetooth.
+
+clear
+if ! [ -d /sys/class/bluetooth/hci0 ]; then
+	echo "No Bluetooth adapter found."
+	echo
+	echo "Plug the dongle into a powered hub and set the menu"
+	echo "item USB to \"Accessories (hub)\"."
+	echo
+	printf "[Enter/Back] back to menu "
+	deck-key >/dev/null
+	exit 0
+fi
+bluetoothctl power on >/dev/null 2>&1 || echo "Could not power on the adapter (see dmesg)."
+cat <<'HELP'
+Pair a keyboard (Tab completes addresses):
+  scan on              put the keyboard in pairing mode
+  pair XX:XX:...       type the PIN shown, on the keyboard, + Enter
+  trust XX:XX:...      reconnect by itself after each boot
+  connect XX:XX:...
+  scan off
+  devices              paired / known devices
+  quit                 back to the menu
+HELP
+echo
+exec bluetoothctl --agent KeyboardDisplay

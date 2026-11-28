@@ -1,0 +1,21 @@
+#
+# brain-deck hints: tty-only NetHack for the Brain, built in two passes by
+# nethack.mk (data files on the host, the game with the target compiler).
+#
+#-PRE
+# No compiled-in paths: the game runs with HACKDIR=/data/games/nethack.
+CFLAGS=-O2 -I../include -DCOMPRESS=\"/bin/gzip\" -DCOMPRESS_EXTENSION=\".gz\" \
+	-DTIMED_DELAY
+SYSCFLAGS=-DLUA_USE_POSIX
+LINK=$(CC)
+
+WINSRC = $(WINTTYSRC)
+WINOBJ = $(WINTTYOBJ)
+WINLIB = $(WINTTYLIB)
+WINTTYLIB=-lncurses
+
+CHOWN=true
+CHGRP=true
+VARDIRPERM = 0755
+VARFILEPERM = 0600
+GAMEPERM = 0755

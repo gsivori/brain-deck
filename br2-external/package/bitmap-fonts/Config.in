@@ -1,0 +1,13 @@
+config BR2_PACKAGE_BITMAP_FONTS
+	bool "bitmap-fonts"
+	help
+	  Hand-drawn bitmap fonts as Linux console fonts (PSF) in
+	  /usr/share/consolefonts, converted by font2psf.c in the
+	  launcher's four sizes (some sizes with the pixels doubled):
+	  Tamzen, UW ttyp0, Leggie, and IBM's VGA and XGA fonts from
+	  the Oldschool PC Font Pack.
+
+	  https://github.com/sunaku/tamzen-font
+	  https://people.mpi-inf.mpg.de/~uwe/misc/uw-ttyp0/
+	  https://github.com/wikkyk/leggie
+	  https://int10h.org/oldschool-pc-fonts/

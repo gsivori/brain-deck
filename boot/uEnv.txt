@@ -1,0 +1,6 @@
+bootorder=sd
+image=zImage-deck
+fdt_file=imx28-pwsh5-deck-otg.dtb
+loadaddr=0x44000000
+fdt_addr=0x45f00000
+setargs=setenv bootargs console=tty1 rootfstype=ramfs quiet loglevel=1 fbcon=font:ProFont6x11

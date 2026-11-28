@@ -1,0 +1,136 @@
+#!/bin/sh
+# Probe menu: a CLI on the target over a debug probe on the USB hub.
+#   deck-probe rtt    ST-Link: OpenOCD attaches over SWD (no reset, no flash),
+#                     finds the SEGGER RTT block in RAM, terminal on its channel
+#   deck-probe uart   Black Magic Probe: terminal on its target UART port
+#   deck-probe usb    a board's own USB serial port (XIAO ESP32-C6, Nicla
+#                     Vision, ...: native USB CDC, /dev/ttyACM*) or a
+#                     USB-serial adapter (CH340, CP2102, FTDI: /dev/ttyUSB*), like a
+#                     device monitor: you type on a line of your own,
+#                     Enter sends it (with USB_EOL)
+# Settings: /data/.deck/probe.conf. The terminal (deck-term) runs in tmux for
+# scrollback (PageUp); leave it with Ctrl+Q.
+
+CONF=/data/.deck/probe.conf
+if [ ! -s "$CONF" ]; then
+	cat > "$CONF" <<'DEFAULTS'
+# Probe settings (Probe > Probe settings). Defaults suit an STM32U375.
+SWD_KHZ=4000          # SWD clock for the ST-Link
+RTT_ADDR=0x20000000   # RAM range searched for the "SEGGER RTT" block
+RTT_SIZE=0x40000      #   (STM32U375: 256 KB SRAM)
+RTT_CHANNEL=0         # RTT up/down channel of the CLI
+UART_BAUD=115200      # Black Magic Probe target UART
+USB_BAUD=115200       # USB serial (native USB ignores it; adapters need it)
+USB_EOL=lf            # what Enter sends after the line: lf, crlf or cr
+DEFAULTS
+fi
+. "$CONF"
+: "${USB_BAUD:=115200}" "${USB_EOL:=lf}"   # probe.conf from before the USB entry
+
+term() {   # term <deck-term args>: output amber, typing white, Ctrl+Q leaves
+	echo "Connected. Leave with Ctrl+Q (Onsei key + Q). Up/Down: earlier commands. Scroll back: PageUp."
+	echo
+	DECK_TERM_HISTORY=/data/.deck/probe-history-$MODE deck-term "$@"
+	stty sane 2>/dev/null
+}
+
+fail() {
+	echo
+	echo "$1"
+	[ -n "$2" ] && echo && tail -n 8 "$2"
+	echo
+	printf "[Enter/Back] back to menu "
+	deck-key >/dev/null
+	exit 1
+}
+
+need_hub() {
+	grep -q host /sys/kernel/debug/usb/ci_hdrc.0/role 2>/dev/null ||
+		fail "Set Settings > USB to \"Accessories (hub)\" and plug the probe into the powered hub."
+}
+
+# Terminals run in their own tmux session: scrollback with PageUp (q leaves it).
+case "$1" in
+rtt|uart|usb)
+	if [ -z "$TMUX" ]; then
+		tmux kill-session -t probe 2>/dev/null
+		exec tmux new-session -s probe "deck-probe $1"
+	fi
+	;;
+esac
+
+MODE=$1
+clear
+case "$1" in
+rtt)
+	need_hub
+	LOG=/tmp/openocd.log
+	PORT=9090
+	killall openocd 2>/dev/null
+	echo "ST-Link: attaching over SWD at ${SWD_KHZ} kHz..."
+	# Generic Cortex-M over HLA/SWD: works for any STM32 (incl. U3, newer
+	# than this OpenOCD) because RTT only needs memory access.
+	openocd -f interface/stlink.cfg \
+		-c "transport select hla_swd" \
+		-c "adapter speed $SWD_KHZ" \
+		-c "source [find target/swj-dp.tcl]" \
+		-c "swj_newdap stm32 cpu -expected-id 0" \
+		-c "dap create stm32.dap -chain-position stm32.cpu" \
+		-c "target create stm32.cpu cortex_m -endian little -dap stm32.dap" \
+		-c "init" \
+		-c "rtt setup $RTT_ADDR $RTT_SIZE \"SEGGER RTT\"" \
+		-c "rtt start" \
+		-c "rtt server start $PORT $RTT_CHANNEL" \
+		>"$LOG" 2>&1 &
+	pid=$!
+	i=0
+	while ! grep -q "Listening on port $PORT for rtt connections" "$LOG"; do
+		kill -0 $pid 2>/dev/null || fail "OpenOCD stopped (probe, wiring, target power?):" "$LOG"
+		i=$((i + 1))
+		[ $i -gt 100 ] && { kill $pid; fail "No RTT after 10 s (firmware running with RTT?):" "$LOG"; }
+		sleep 0.1
+	done
+	grep -q "rtt: Control block found" "$LOG" ||
+		echo "(RTT block not found yet: OpenOCD keeps looking.)"
+	term "127.0.0.1:$PORT"
+	kill $pid 2>/dev/null
+	;;
+uart)
+	need_hub
+	dev=
+	for t in /sys/class/tty/ttyACM*; do
+		[ -e "$t" ] || continue
+		case "$(cat "$t/device/interface" 2>/dev/null)" in
+		*UART*) dev=/dev/${t##*/}; break ;;
+		esac
+	done
+	[ -n "$dev" ] || fail "No Black Magic Probe UART port found (is it on the hub?)."
+	echo "Black Magic Probe UART on $dev at $UART_BAUD baud."
+	term "$dev" "$UART_BAUD"
+	;;
+usb)
+	need_hub
+	dev=
+	# ttyACM: native USB serial (product name one level up);
+	# ttyUSB: a USB-serial chip (CH340, CP2102, FTDI, PL2303; two levels up).
+	for t in /sys/class/tty/ttyACM* /sys/class/tty/ttyUSB*; do
+		[ -e "$t" ] || continue
+		case "$(cat "$t/device/interface" 2>/dev/null)" in
+		*"Black Magic"*) continue ;;
+		esac
+		dev=/dev/${t##*/}
+		name=$(cat "$t/device/../product" "$t/device/../../product" 2>/dev/null | head -n 1)
+		break
+	done
+	[ -n "$dev" ] || fail "No USB serial port found. Plug the board or USB-serial adapter into the powered hub."
+	echo "${name:-USB board} on $dev at $USB_BAUD baud. Type on the bottom line; Enter sends it."
+	term -l "$USB_EOL" "$dev" "$USB_BAUD"
+	;;
+settings)
+	exec nano "$CONF"
+	;;
+*)
+	echo "usage: deck-probe rtt|uart|usb|settings"
+	exit 1
+	;;
+esac

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Reader mode: the main text of a web page (rdrview, Mozilla's Readability),
+# shown in links without menus, link lists and ads. Internet > Read article
+# (deck's list of links's bookmarks) runs it with the chosen page.
+#
+#   deck-read [URL]         asks for the address if none is given
+#   deck-read URL FILE      reads the copy saved in FILE, saving it first if
+#                           there is none (saved pages open offline)
+#   deck-read -s URL FILE   only saves (Read article's "save all", "refresh")
+#
+# Works on articles, blog posts and news; pages that build their text with
+# JavaScript, search results and front pages come out empty or partial.
+save_only=
+[ "$1" = -s ] && { save_only=1; shift; }
+url=$1 file=$2
+if [ -z "$url" ]; then
+	clear
+	echo "Read article: type or paste the address (Enter: back)."
+	echo
+	printf "> "
+	read -r url || exit 0
+	[ -n "$url" ] || exit 0
+fi
+case "$url" in
+http://*|https://*) ;;
+*) url="https://$url" ;;
+esac
+
+fail() {
+	[ -n "$save_only" ] && exit 1
+	echo
+	echo "No article found on that page (or it could not be loaded)."
+	printf "[Enter/Back] back "
+	deck-key >/dev/null
+	exit 1
+}
+
+# Save the article as HTML; <base> makes its links point back to the site.
+# timeout: rdrview sets none, and a stalled site would hang "save all".
+if [ -n "$file" ] && { [ -n "$save_only" ] || [ ! -s "$file" ]; }; then
+	[ -n "$save_only" ] || echo "Fetching $url ..."
+	mkdir -p "${file%/*}"
+	if { printf '<base href="%s">\n' "$url" && timeout 60 rdrview -H "$url"; } \
+		>"$file.new" 2>/dev/null; then
+		mv -f "$file.new" "$file"
+	else
+		rm -f "$file.new"
+		fail
+	fi
+fi
+[ -n "$save_only" ] && exit 0
+if [ -n "$file" ]; then
+	exec links "$file"
+fi
+echo "Fetching $url ..."
+# -B: write the cleaned page to a temporary file and open it in links.
+rdrview -B links "$url" || fail

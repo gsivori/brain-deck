@@ -1,0 +1,13 @@
+#!/bin/sh
+# Wi-Fi: load the USB dongle driver (r8188eu, a module on /data, see
+# post-build.sh) so a dongle binds whenever it is plugged into the hub. deckd
+# then runs `deck-wifi up` when wlan0 appears, and `down` when it goes.
+case "$1" in
+start)
+	# No power saving: with it (the default) the dongle dozes when idle and
+	# stops answering (ARP, SSH) until the Brain itself sends something
+	# (2026-11-16). Costs some battery; the hub usually powers the Brain.
+	modprobe r8188eu rtw_power_mgnt=0 rtw_ips_mode=0 2>/dev/null || logger -t wifi "cannot load r8188eu (modules missing or built for another kernel?)"
+	;;
+esac
+exit 0

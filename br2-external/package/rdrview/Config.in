@@ -1,0 +1,13 @@
+config BR2_PACKAGE_RDRVIEW
+	bool "rdrview"
+	depends on BR2_PACKAGE_LIBSECCOMP_ARCH_SUPPORTS
+	depends on BR2_TOOLCHAIN_HEADERS_AT_LEAST_3_17 # libseccomp
+	select BR2_PACKAGE_LIBCURL
+	select BR2_PACKAGE_LIBXML2
+	select BR2_PACKAGE_LIBSECCOMP
+	help
+	  Reader mode for the terminal: the main text of a web page, as
+	  Firefox's Reader View (Mozilla's Readability) finds it, shown
+	  in a text browser. Used by deck-read.
+
+	  https://github.com/eafer/rdrview

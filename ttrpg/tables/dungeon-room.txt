@@ -1,0 +1,2 @@
+# A whole room: rolls on the dungeon-* tables.
+A {dungeon-size} {dungeon-room-type}. {dungeon-feature} {dungeon-sense} {dungeon-contents}

@@ -1,0 +1,8 @@
+config BR2_PACKAGE_ANGBAND
+	bool "angband"
+	select BR2_PACKAGE_NCURSES
+	select BR2_PACKAGE_NCURSES_WCHAR
+	depends on BR2_USE_WCHAR
+	help
+	  Angband 4.2, curses front end only. Saves in ~/.angband
+	  (deck-roguelike sets HOME to /data/games/angband).

@@ -1,0 +1,7 @@
+# d8 style ranges work too, as in a book's table.
+1-2. Lights were seen in the old watchtower {1d3} nights in a row.
+3. A merchant's wagon went missing on the north road.
+4. The miller's dog won't go near the river anymore.
+5-6. Someone is paying well for wolf pelts.
+7. A stranger asked about the party by name.
+8. The temple bell rang at midnight, and nobody was there.

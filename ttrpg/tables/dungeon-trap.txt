@@ -1,0 +1,8 @@
+A pressure plate shoots darts: +5 to hit, {1d4} x 1d4 piercing.
+A tripwire drops a net: DC 12 Dex save or restrained.
+The floor tilts into a {1d4}0-foot pit: DC 13 Dex save or fall.
+A scything blade sweeps the hall: DC 14 Dex save or 2d10 slashing.
+A rune flares: DC 13 Con save or 3d6 fire, half on a success.
+The door locks and the room floods over {1d4} rounds.
+Poison needle in the lock: DC 11 Con save or poisoned for 1 hour.
+A falling block: DC 15 Dex save or 4d10 bludgeoning.

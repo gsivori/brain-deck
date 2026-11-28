@@ -1,0 +1,5 @@
+#!/bin/sh
+# One-line status for the tmux status bar: "91% USB  15:04" (as deck's title bar).
+read -r pct state _ < /tmp/deck-battery 2>/dev/null || pct='?'
+[ "$state" = BAT ] && state=
+printf '%s%%%s  %s' "$pct" "${state:+ $state}" "$(date +%H:%M)"

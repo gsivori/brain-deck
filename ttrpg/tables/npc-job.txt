@@ -1,0 +1,14 @@
+blacksmith
+innkeeper
+retired soldier
+temple acolyte
+fence for stolen goods
+ferry operator
+traveling tinker
+town guard
+herbalist
+scribe
+minor noble
+bounty hunter
+street urchin
+caravan master

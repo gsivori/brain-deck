@@ -1,0 +1,9 @@
+# Treasure: the DMG's tables for challenge 0-4 (made by make ttrpg); for a
+# higher tier change cr0-4 to cr5-10, cr11-16 or cr17.
+4x It is empty.
+3x Monsters are here: roll an encounter.
+2x A trap guards it: {dungeon-trap}
+A hidden cache: {individual-cr0-4}, and a {loot-trinket}.
+Monsters guard a treasure. {hoard-cr0-4}
+Someone left a clue: a torn map, a journal page, a warning scratched in the wall.
+A prisoner or lost traveler, eager to bargain.

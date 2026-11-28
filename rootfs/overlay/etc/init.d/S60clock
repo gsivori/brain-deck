@@ -1,0 +1,42 @@
+#!/bin/sh
+# Clock check. The RTC can lose the time (after reset presses it read 1996,
+# 2026-11-12), and then the battery log, notes and the title bar go wrong.
+# A clock earlier than this image's build is certainly wrong: until it is
+# fixed, ask the computer on the USB cable for the time every 30 s, over the
+# SSH login Remote uses (/data/.deck/remote, key in /data/.deck/ssh; macOS
+# needs Remote Login on). With Internet Sharing, NTP in udhcpc-usb0.sh also
+# sets it. In the background: boot doesn't wait for the computer.
+
+FLOOR=/etc/deck-build-epoch            # written by post-build.sh
+KEY=/data/.deck/ssh/id_dropbear
+CONF=/data/.deck/remote
+
+wrong() { [ "$(date +%s)" -lt "$(cat "$FLOOR")" ]; }
+
+from_computer() {
+	[ -s "$CONF" ] && [ -f "$KEY" ] || return 1
+	target=$(cat "$CONF")
+	[ "${target#*@}" = 10.42.0.2 ] && target="${target%@*}@computer"
+	t=$(dbclient -y -i "$KEY" "$target" "date -u +%s" </dev/null 2>/dev/null) || return 1
+	# Only a sane answer: digits, and not older than the build.
+	case "$t" in ''|*[!0-9]*) return 1 ;; esac
+	[ "$t" -ge "$(cat "$FLOOR")" ] || return 1
+	date -u -s "@$t" >/dev/null && hwclock -w -u
+}
+
+case "$1" in
+start)
+	[ -r "$FLOOR" ] && wrong || exit 0
+	logger -t clock "clock $(date -u '+%F %T') is before this build: asking the computer"
+	(
+		while wrong; do
+			if from_computer; then
+				logger -t clock "set from the computer: $(date -u '+%F %T') UTC, RTC updated"
+				break
+			fi
+			sleep 30
+		done
+	) </dev/null >/dev/null 2>&1 &
+	;;
+esac
+exit 0

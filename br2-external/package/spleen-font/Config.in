@@ -1,0 +1,7 @@
+config BR2_PACKAGE_SPLEEN_FONT
+	bool "spleen-font"
+	help
+	  Spleen monospaced bitmap fonts, installed as Linux console
+	  fonts (PSF2) in /usr/share/consolefonts.
+
+	  https://github.com/fcambus/spleen

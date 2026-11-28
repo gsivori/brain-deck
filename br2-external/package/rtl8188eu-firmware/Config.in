@@ -1,0 +1,6 @@
+config BR2_PACKAGE_RTL8188EU_FIRMWARE
+	bool "rtl8188eu-firmware"
+	help
+	  Firmware for RTL8188EU(S) USB Wi-Fi dongles (r8188eu driver),
+	  e.g. the ASUS USB-N10 Nano B1: the one file from linux-firmware,
+	  instead of the whole archive.

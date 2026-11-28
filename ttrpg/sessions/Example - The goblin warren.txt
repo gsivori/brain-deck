@@ -1,0 +1,24 @@
+# Example - The goblin warren
+A sample prep to copy from. Lines: notes as typed, "# " headings for scenes, and what a tool adds with "a" while the session is open (Enter on those opens them). Edit it all with "o" (nano).
+Hook: goblins raided the mill at Ashford and took the miller's daughter, Wren. The reeve offers 50 gp.
+# Scene 1 - The road to the warren
+Two hours' walk; the trail of spilled flour leads uphill into the pines.
+Weather pattern: Low clouds and a cold drizzle; tracks are easy to follow.
+Encounter: 4 x Goblin -- Easy for 4 x level 3, forest: 200 XP, adjusted 400
+The goblins on the ridge flee to warn the warren if two of them fall.
+# Scene 2 - The kennels
+The cave mouth is a kennel: chained worgs and their keepers.
+Encounter: 2 x Worg; 2 x Goblin -- Medium for 4 x level 3: 300 XP, adjusted 600
+Monster: Worg
+Dungeon - Trap: A tripwire across the tunnel rings a string of bones and pots: the warren is alerted.
+Loot trinket: a carved wooden fox, worn smooth by a child's hands (Wren's)
+# Scene 3 - The boss's hall
+Grubnak the goblin boss holds Wren in a cage over a fire pit. A bugbear sellsword guards him and wants out of the deal.
+Encounter: 1 x Goblin Boss; 1 x Bugbear; 4 x Goblin -- Hard for 4 x level 3: 600 XP, adjusted 1200
+Grubnak carries a scroll of sleep and reads it as soon as the fight turns against him:
+Spell: Sleep
+If the bugbear is offered more than the goblins pay him (10 gp), he steps aside.
+Hoard - CR 0-4: Coins: 900 cp, 700 sp, 50 gp. Gems (10 gp each): Azurite, Blue quartz x2. Magic items: Potion of Healing x2.
+Item: Potion of Healing
+# Wrap-up
+The reeve pays 50 gp; the miller offers free bread for a year. Rumor for next time: the goblins were paid by someone in Ashford.

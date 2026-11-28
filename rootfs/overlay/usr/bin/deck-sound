@@ -1,0 +1,53 @@
+#!/bin/sh
+# Sound settings (Settings > Sound), kept in /data/.deck/sound and applied
+# to the BU26154's mixer at boot (S35sound) and on every change.
+#   deck-sound show      print "VOL OUT MIC ROUTE" (ROUTE: the output in use)
+#   deck-sound apply     set the mixer from the saved settings
+#   deck-sound vol +|-   volume step (0..25; 0 mute, 2 -24 dB, 6 -8 dB, 10 0 dB,
+#                        higher amplifies, up to +18 dB)
+#   deck-sound out       Auto -> Speaker -> Headphone -> Auto (Auto follows the
+#                        headphone jack: deckd writes /tmp/deck-jack)
+#   deck-sound mic       microphone gain, cycling 0..7 (6..27 dB, 3 dB steps)
+CARD=BrainBU26154
+PREF=/data/.deck/sound
+VOL=6 OUT=Auto MIC=7
+JACK=/tmp/deck-jack
+[ -r "$PREF" ] && . "$PREF"
+
+save() {
+	mkdir -p /data/.deck 2>/dev/null &&
+		printf 'VOL=%s\nOUT=%s\nMIC=%s\n' "$VOL" "$OUT" "$MIC" > "$PREF"
+}
+
+# The output in use: Auto picks Headphone while a plug is in the jack.
+route() {
+	if [ "$OUT" = Auto ]; then
+		[ "$(cat "$JACK" 2>/dev/null)" = 1 ] && echo Headphone || echo Speaker
+	else
+		echo "$OUT"
+	fi
+}
+
+apply() {
+	amixer -q -c "$CARD" sset Output "$(route)" &&
+	amixer -q -c "$CARD" sset Playback "$VOL" &&
+	amixer -q -c "$CARD" sset Mic "$MIC"
+}
+
+case "$1" in
+show)	echo "$VOL $OUT $MIC $(route)"; exit 0 ;;
+apply)	apply; exit ;;
+vol)	case "$2" in
+	+) [ "$VOL" -lt 25 ] && VOL=$((VOL + 1)) ;;
+	-) [ "$VOL" -gt 0 ] && VOL=$((VOL - 1)) ;;
+	esac ;;
+out)	case "$OUT" in
+	Auto) OUT=Speaker ;;
+	Speaker) OUT=Headphone ;;
+	*) OUT=Auto ;;
+	esac ;;
+mic)	MIC=$(( (MIC + 1) % 8 )) ;;
+*)	echo "usage: deck-sound show|apply|vol +|-|out|mic" >&2; exit 2 ;;
+esac
+save
+apply

@@ -1,0 +1,8 @@
+4x A wooden door, unlocked.
+2x A wooden door, stuck: DC 12 Strength to force it.
+A locked iron door: DC 15 thieves' tools.
+A rusted portcullis: DC 18 Strength to lift it.
+A secret door: DC 14 Wisdom (Perception) to find it.
+An archway, no door.
+A door with a riddle carved into it.
+A barricaded door, with something on the other side.

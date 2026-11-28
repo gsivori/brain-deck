@@ -1,0 +1,19 @@
+# Text adventures for `make games`: "<file name on the Brain>  <URL>".
+# All freely distributable: IF Archive games (authors' terms), Zork I-III
+# (MIT-licensed by Microsoft in 2025, github.com/historicalsource).
+Zork I.z3           https://raw.githubusercontent.com/historicalsource/zork1/master/COMPILED/zork1.z3
+Zork II.z3          https://raw.githubusercontent.com/historicalsource/zork2/master/COMPILED/zork2.z3
+Zork III.z3         https://raw.githubusercontent.com/historicalsource/zork3/master/COMPILED/zork3.z3
+9-05.z5             https://ifarchive.org/if-archive/games/zcode/905.z5
+Anchorhead.z8       https://ifarchive.org/if-archive/games/zcode/anchor.z8
+Bronze.zblorb       https://ifarchive.org/if-archive/games/zcode/Bronze.zblorb
+Curses.z5           https://ifarchive.org/if-archive/games/zcode/curses.z5
+Lost Pig.z8         https://ifarchive.org/if-archive/games/zcode/LostPig.z8
+Photopia.z5         https://ifarchive.org/if-archive/games/zcode/photopia.z5
+Shade.z5            https://ifarchive.org/if-archive/games/zcode/shade.z5
+Spider and Web.z5   https://ifarchive.org/if-archive/games/zcode/Tangle.z5
+# Sci-fi
+All Things Devours.z5  https://ifarchive.org/if-archive/games/zcode/devours.z5
+Jigsaw.z8              https://ifarchive.org/if-archive/games/zcode/Jigsaw.z8
+Fail-Safe.z5           https://ifarchive.org/if-archive/games/zcode/FailSafe.z5
+Moonwrecked.zblorb     https://ifarchive.org/if-archive/games/zcode/Moonwrecked.zblorb

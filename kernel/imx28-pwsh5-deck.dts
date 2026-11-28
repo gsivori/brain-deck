@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: GPL-2.0
+// brain-deck: PW-H7800 / PW-Sx5 with the micro-USB port as a USB device.
+#include "imx28-pwsh5.dts"
+
+/ {
+	// The shared tree's SGTL5000 sound node: there is no SGTL5000 (the codec
+	// is a BU26154, driven by kernel/modules/brain-bu26154), and the node only
+	// produced a "deferred probe pending" warning.
+	/delete-node/ sound;
+
+	// Power button, from linux-brain's "suspend" branch (a1b5c6af0, never
+	// merged into "brain"). wakeup-source lets it resume from suspend-to-RAM.
+	gpio_keys {
+		compatible = "gpio-keys";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		button@16 {
+			// Wakes on either edge. deckd suspends on *release*, so the next
+			// edge is the user's wake press. (wakeup-event-action = ASSERTED
+			// makes mxs-gpio latch an interrupt on suspend: instant wake.)
+			wakeup-source;
+			linux,code = <KEY_POWER>;
+			label = "Power";
+			gpios = <&gpio0 16 GPIO_ACTIVE_HIGH>;
+		};
+
+		// Two magnetic (hall) sensors on unused GPMI pads (eMMC board), found
+		// by sampling HW_PINCTRL_DIN in each position (2026-11-08):
+		//   position         GPIO0_6  GPIO0_7
+		//   open (laptop)       0        1
+		//   tablet (folded)     0        0
+		//   closed              1        0
+		// So GPIO0_6 is the lid and GPIO0_7 low means "screen folded away from
+		// the keyboard" (tablet, or closed). deckd sleeps on lid close; like
+		// the power button, any edge (opening) wakes.
+		lid@6 {
+			wakeup-source;
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_LID>;
+			label = "Lid";
+			gpios = <&gpio0 6 GPIO_ACTIVE_HIGH>;
+			debounce-interval = <50>;
+		};
+
+		tablet@7 {
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_TABLET_MODE>;
+			label = "Tablet mode";
+			gpios = <&gpio0 7 GPIO_ACTIVE_LOW>;
+			debounce-interval = <50>;
+		};
+
+		// Headphone jack switch, on another unused GPMI pad (GPMI_RDN, already
+		// muxed as GPIO), found the same way (2026-11-12): low with a plug in.
+		// deckd keeps the state in /tmp/deck-jack; deck-sound's "Auto" output
+		// follows it.
+		headphone@24 {
+			linux,input-type = <EV_SW>;
+			linux,code = <SW_HEADPHONE_INSERT>;
+			label = "Headphone jack";
+			gpios = <&gpio0 24 GPIO_ACTIVE_LOW>;
+			debounce-interval = <100>;
+		};
+	};
+};
+
+&usb0 {
+	dr_mode = "peripheral";
+};
+
+// Brainux disables the RTC (commit d56aa8799, no reason given). We need it to
+// keep time across reboots/power-off; its watchdog is disabled in deck.config.
+&mxs_rtc {
+	status = "okay";
+};
+
+// Keys with a single job, as printed on them (2026-11-13):
+//   ︽ (volume +)     volume up    (upstream: Ctrl)
+//   ︾ (volume -)     volume down  (upstream: unmapped, bank 6 line 5)
+//   音声 (Onsei)      Ctrl         (upstream: Alt); Sym + 音声 = Alt
+//   ツール            brightness down (upstream: unmapped, bank 0 line 2)
+//   一覧から選ぶ      brightness up   (upstream: unmapped, bank 0 line 1)
+// The same in the Sym layer, so they work with Sym held too. deckd acts on
+// the volume and brightness keys. A DT property is replaced whole, so both
+// lists are copied from imx28-pwsh5.dts with only those entries changed.
+&keyboard_gpio {
+	keymap =
+		/* Bank 0x01 */
+		<0 6 KEY_PAGEUP>,     /* Kokugo */
+		<0 0 KEY_TAB>,        /* Brain English */
+		<0 5 KEY_PAGEDOWN>,   /* Eiwa Waei */
+		<0 4 KEY_INSERT>,     /* My Discitonary */
+		<0 3 KEY_DELETE>,     /* History */
+		<0 2 KEY_BRIGHTNESSDOWN>, /* Tool */
+		<0 1 KEY_BRIGHTNESSUP>,   /* Select from list */
+
+		/* Bank 0x02 */
+		<1 0 KEY_P>,          /* P */
+		<1 1 KEY_O>,          /* O */
+		<1 2 KEY_I>,          /* I */
+		<1 3 KEY_U>,          /* U */
+		<1 4 KEY_Y>,          /* Y */
+		<1 5 KEY_T>,          /* T */
+		<1 6 KEY_R>,          /* R */
+
+		/* Bank 0x04 */
+		<2 0 KEY_L>,          /* L */
+		<2 1 KEY_K>,          /* K */
+		<2 2 KEY_J>,          /* J */
+		<2 3 KEY_H>,          /* H */
+		<2 4 KEY_G>,          /* G */
+		<2 5 KEY_F>,          /* F */
+		<2 6 KEY_D>,          /* D */
+
+		/* Bank 0x08 */
+		<3 0 KEY_BACKSPACE>,  /* Backspace */
+		<3 1 KEY_MINUS>,      /* Minus */
+		<3 2 KEY_M>,          /* M */
+		<3 3 KEY_UP>,         /* Up */
+		<3 4 KEY_N>,          /* N */
+		<3 5 KEY_B>,          /* B */
+		<3 6 KEY_V>,          /* V */
+
+		/* Bank 0x10 */
+		<4 0 KEY_ENTER>,      /* Enter */
+		<4 1 KEY_RIGHT>,      /* Right */
+		<4 2 KEY_DOWN>,       /* Down */
+		<4 3 KEY_LEFT>,       /* Left */
+		<4 4 KEY_ESC>,        /* Go Back */
+		<4 5 KEY_SPACE>,      /* Space */
+		<4 6 0>,      /* Symbols (specify 0 to mark this key used) */
+
+		/* Bank 0x20 */
+		<5 0 KEY_ESC>,        /* Home */
+		<5 1  KEY_Q>,         /* Q */
+		<5 2 KEY_W>,          /* W */
+		<5 3 KEY_E>,          /* E */
+		<5 4 KEY_A>,          /* A */
+		<5 5 KEY_S>,          /* S */
+		<5 6 KEY_RIGHT>,      /* Right */
+
+		/* Bank 0x40 */
+		<6 0 KEY_LEFTSHIFT>,  /* Shift */
+		<6 1 KEY_Z>,          /* Z */
+		 <6 2 KEY_X>,         /* X */
+		<6 3 KEY_C>,          /* C */
+		<6 4 KEY_VOLUMEUP>,   /* Page up, volume + */
+		<6 5 KEY_VOLUMEDOWN>, /* Page down, volume - */
+		<6 6 KEY_LEFTCTRL>;   /* Onsei */
+	keymap-symbol =
+		<0 6 KEY_PAGEUP>,     /* Kokugo */
+		<0 0 KEY_TAB>,        /* Brain English */
+		<0 5 KEY_PAGEDOWN>,   /* Eiwa Waei */
+		<0 4 KEY_INSERT>,     /* My Discitonary */
+		<0 3 KEY_DELETE>,     /* History */
+
+		<1 0 KEY_0>,          /* P */
+		<1 1 KEY_9>,          /* O */
+		<1 2 KEY_8>,          /* I */
+		<1 3 KEY_7>,          /* U */
+		<1 4 KEY_6>,          /* Y */
+		<1 5 KEY_5>,          /* T */
+		<1 6 KEY_4>,          /* R */
+		<5 3 KEY_3>,          /* E */
+		<5 2 KEY_2>,          /* W */
+		<5 1 KEY_1>,          /* Q */
+
+		<2 6 KEY_GRAVE>,      /* D */
+		<2 4 KEY_BACKSLASH>,  /* G */
+		<2 3 KEY_SEMICOLON>,  /* H */
+
+
+		<2 2 KEY_APOSTROPHE>, /* J */
+		<2 1 KEY_LEFTBRACE>,  /* K */
+		<2 0 KEY_RIGHTBRACE>, /* L */
+
+		<6 0 KEY_LEFTSHIFT>,  /* Shift */
+		<2 5 KEY_EQUAL>,      /* F */
+		<3 4 KEY_COMMA>,      /* N */
+		<3 2 KEY_DOT>,        /* M */
+		<3 1 KEY_SLASH>,      /* Minus */
+
+		<6 4 KEY_VOLUMEUP>,   /* Page up, volume + */
+		<6 5 KEY_VOLUMEDOWN>, /* Page down, volume - */
+		<6 6 KEY_LEFTALT>,    /* Onsei: Sym + Onsei = Alt */
+		<0 2 KEY_BRIGHTNESSDOWN>, /* Tool */
+		<0 1 KEY_BRIGHTNESSUP>,   /* Select from list */
+		<3 0 KEY_BACKSPACE>;  /* Backspace */
+};

@@ -1,0 +1,18 @@
+From: brain-deck
+Subject: Make room for the newline in the hours table
+
+read_times() strcpy()s each "DAY:XXXXXXXXXXXXXXXXXXXXXXXX\n" line of the
+hours file (28 characters, newline, NUL: 30 bytes) into days[7][29]. The
+one-byte overflow went unnoticed for decades; glibc's _FORTIFY_SOURCE now
+aborts with "buffer overflow detected" at startup.
+
+--- a/source/externs.h
++++ b/source/externs.h
+@@ -113 +113 @@
+-extern char days[7][29];
++extern char days[7][30];
+--- a/source/tables.c
++++ b/source/tables.c
+@@ -28 +28 @@
+-char  days[7][29] = { "SUN:XXXXXXXXXXXXXXXXXXXXXXXX",
++char  days[7][30] = { "SUN:XXXXXXXXXXXXXXXXXXXXXXXX",

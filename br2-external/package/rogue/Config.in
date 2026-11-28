@@ -1,0 +1,6 @@
+config BR2_PACKAGE_ROGUE
+	bool "rogue"
+	select BR2_PACKAGE_NCURSES
+	help
+	  Rogue 5.4.4, the 1980 original (Davidslv/rogue port).
+	  Score file in /data/games/rogue.

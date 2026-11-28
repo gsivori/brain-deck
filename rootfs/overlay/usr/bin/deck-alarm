@@ -1,0 +1,72 @@
+#!/bin/sh
+# Timers and alarms (Tools > Timer and alarm).
+#   deck-alarm in MINUTES [LABEL]   ring after MINUTES
+#   deck-alarm at HH:MM [LABEL]     ring at that time (today, or tomorrow if past)
+#   deck-alarm list                 "<pid> <epoch> <label>" per pending one
+#   deck-alarm cancel PID
+# Each pending one is a background process with a file in /tmp/deck-alarms
+# (deckd doesn't suspend while one exists: the RTC can't wake the Brain, so
+# "sleep" only turns the screen off). When it rings: the screen comes on, a
+# message shows above the key hints (/tmp/deck-message, for a minute), and
+# it beeps in bursts for ~20 s. Alarms live in RAM: a reboot forgets them.
+DIR=/tmp/deck-alarms
+MSG=/tmp/deck-message
+[ -r /data/.deck/TZ ] && export TZ="$(cat /data/.deck/TZ)"
+
+ring() {
+	# Screen on (deckd restores it on the next key anyway).
+	for b in /sys/class/backlight/*/brightness; do
+		cat "${b%/brightness}/max_brightness" > "$b" 2>/dev/null
+	done
+	m="$1 ($(date +%H:%M))"
+	echo "$m" > "$MSG"
+	# Beep bursts for ~20 s; a key in deck removes the message: stop then.
+	i=0
+	while [ $i -lt 5 ] && [ -f "$MSG" ]; do
+		deck-voice beep; deck-voice beep; deck-voice beep
+		sleep 3
+		i=$((i + 1))
+	done
+	sleep 40
+	[ "$(cat "$MSG" 2>/dev/null)" = "$m" ] && rm -f "$MSG"
+}
+
+# Start a pending one: this script again, detached, as "_wait EPOCH MESSAGE".
+wait_until() {
+	mkdir -p "$DIR"
+	setsid "$0" _wait "$1" "$2" </dev/null >/dev/null 2>&1 &
+}
+
+case "$1" in
+_wait)          # the background process: its PID names its file
+	trap 'rm -f "$DIR/$$"; exit 0' TERM
+	echo "$2 $3" > "$DIR/$$"
+	while [ "$(date +%s)" -lt "$2" ]; do sleep 5 & wait $!; done
+	rm -f "$DIR/$$"
+	ring "$3"
+	;;
+in)
+	case "$2" in ''|*[!0-9]*) echo "deck-alarm: minutes, e.g. 5" >&2; exit 2 ;; esac
+	m=$2; shift 2
+	wait_until $(( $(date +%s) + m * 60 )) "${*:-Timer $m min}"
+	;;
+at)
+	case "$2" in [0-2][0-9]:[0-5][0-9]|[0-9]:[0-5][0-9]) ;; *)
+		echo "deck-alarm: time as HH:MM, e.g. 07:30" >&2; exit 2 ;; esac
+	t=$(date -d "$(date +%Y-%m-%d) $2" +%s) || exit 2
+	[ "$t" -le "$(date +%s)" ] && t=$((t + 86400))
+	hm=$2; shift 2
+	wait_until "$t" "${*:-Alarm $hm}"
+	;;
+list)
+	for f in "$DIR"/*; do
+		[ -f "$f" ] && kill -0 "${f##*/}" 2>/dev/null && echo "${f##*/} $(cat "$f")"
+	done | sort -k2 -n
+	;;
+cancel)
+	kill "$2" 2>/dev/null; rm -f "$DIR/$2"
+	;;
+*)
+	echo "usage: deck-alarm in MINUTES [LABEL] | at HH:MM [LABEL] | list | cancel PID" >&2
+	exit 2 ;;
+esac

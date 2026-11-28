@@ -1,0 +1,7 @@
+# Read by /etc/init.d/S50dropbear.
+# Listen on every address of the USB link: 10.42.0.1 and, with Internet
+# Sharing, the address the computer hands out (only the computer can reach it:
+# it NATs everything else). With the link reachable that way, password logins
+# are off (-s): use the key from `make ssh-key`. The USB serial console still
+# gives a root login.
+DROPBEAR_ARGS="-s -p 22"

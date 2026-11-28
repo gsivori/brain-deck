@@ -1,0 +1,18 @@
+auto lo
+iface lo inet loopback
+
+# USB Ethernet gadget (created by S30usbgadget).
+# - 10.42.0.1 is fixed: the computer gets 10.42.0.2 from udhcpd, with no
+#   router or DNS, so its own internet is untouched.
+# - With Internet Sharing on the computer (macOS: share to the USB Ethernet
+#   device), the computer bridges the link and serves DHCP itself: udhcpc then
+#   adds that address and routes the internet through it (udhcpc-usb0.sh).
+auto usb0
+iface usb0 inet static
+	address 10.42.0.1
+	netmask 255.255.255.0
+	post-up udhcpd /etc/udhcpd.conf
+	# In the background from the start: boot doesn't wait for the computer.
+	# Its messages go to syslog (-S), not over the home screen on tty1.
+	post-up udhcpc -i usb0 -b -S -s /etc/udhcpc-usb0.sh -p /tmp/udhcpc-usb0.pid >/dev/null 2>&1 &
+	pre-down kill $(cat /tmp/udhcpc-usb0.pid) 2>/dev/null; killall udhcpd

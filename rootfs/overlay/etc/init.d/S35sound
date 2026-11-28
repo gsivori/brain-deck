@@ -1,0 +1,20 @@
+#!/bin/sh
+# Sound: the ROHM BU26154 codec on i2c0 0x1a, through an out-of-tree module
+# (kernel/modules/brain-bu26154). `make deploy` puts the module on /data next
+# to the kernel it was built for; a mismatched one (e.g. after booting
+# zImage-deck.prev) just fails to load. Mixer: deck-sound (Settings > Sound;
+# speaker at -8 dB and the mic at its full 27 dB by default). /etc/asound.conf makes the
+# mono microphone and any rate/format work with plain aplay/arecord.
+KO=/data/.deck/modules/brain-bu26154.ko
+
+case "$1" in
+start)
+	[ -f "$KO" ] || exit 0
+	if ! insmod "$KO" 2>/dev/null; then
+		logger -t sound "cannot load $KO (built for another kernel?)"
+		exit 0
+	fi
+	deck-sound apply                # saved volume, output, mic gain
+	;;
+esac
+exit 0

@@ -1,0 +1,101 @@
+#!/bin/sh
+# Tools > Network: small network tools with the Brain's defaults filled in.
+#   deck-net devices   who is on the local network (arp-scan, with vendors)
+#   deck-net ports     common TCP ports open on a host (nc; nmap needs C++)
+#   deck-net capture   record packets to /data/captures/<time>.pcap (tcpdump)
+#   deck-net route     hop-by-hop path and loss to a host (mtr)
+#   deck-net speed     iperf3 server: on the computer run `iperf3 -c <Brain>`
+# The interface is the one with the default route (Wi-Fi, or Internet
+# Sharing on the cable), else the USB cable link. Only use these on
+# networks and machines you own or may test.
+
+CAPTURES=/data/captures
+# Common TCP services, in order of how often they turn up on a home LAN.
+PORTS="21 22 23 25 53 80 81 88 110 139 143 443 445 548 554 631 993 995
+1883 1900 3000 3306 3389 5000 5353 5432 5900 6379 7000 8000 8008 8080
+8081 8443 8888 9000 9090 9100 32400 49152 62078"
+
+iface() {
+	awk '$2 == "00000000" { print $1; exit }' /proc/net/route | grep . ||
+		echo usb0
+}
+
+pause() {
+	echo
+	printf "[Enter/Back] back to menu "
+	deck-key >/dev/null
+}
+
+ask() {   # ask "prompt" default -> $REPLY
+	printf "%s" "$1"
+	[ -n "$2" ] && printf " [%s]" "$2"
+	printf ": "
+	read -r REPLY || exit 0
+	REPLY=${REPLY:-$2}
+	[ -n "$REPLY" ] || exit 0
+}
+
+IF=$(iface)
+ADDR=$(ip -4 -o addr show "$IF" 2>/dev/null | awk '{ print $4; exit }')
+clear
+case "$1" in
+devices)
+	echo "Devices on $IF ($ADDR):"
+	echo
+	# Vendors from the MAC prefix (arp-scan's ieee-oui.txt).
+	arp-scan -I "$IF" --localnet --plain 2>&1 | sort -t . -k 4 -n |
+		awk -F '\t' '{ printf "%-15s %s  %s\n", $1, $2, $3 }' > /tmp/deck-net.txt
+	n=$(grep -c . /tmp/deck-net.txt)
+	echo "$n found." >> /tmp/deck-net.txt
+	less -R -P "Up/Down scroll   q back" /tmp/deck-net.txt
+	exit 0
+	;;
+ports)
+	gw=$(awk '$2 == "00000000" { print $3; exit }' /proc/net/route)
+	# Little-endian hex in /proc/net/route: 0101A8C0 is 192.168.1.1.
+	[ -n "$gw" ] && gw=$(printf '%d.%d.%d.%d' 0x$(echo $gw | cut -c7-8) \
+		0x$(echo $gw | cut -c5-6) 0x$(echo $gw | cut -c3-4) 0x$(echo $gw | cut -c1-2))
+	ask "Host (name or address)" "$gw"
+	host=$REPLY
+	echo "Checking $(echo $PORTS | wc -w) common TCP ports on $host..."
+	echo
+	open=0
+	for p in $PORTS; do
+		if nc -z -w 1 "$host" "$p" 2>/dev/null; then
+			s=$(awk -v p="$p/tcp" '$2 == p { print $1; exit }' /etc/services)
+			printf "  %-6s open  %s\n" "$p" "$s"
+			open=$((open + 1))
+		fi
+	done
+	echo
+	echo "$open open."
+	pause
+	;;
+capture)
+	mkdir -p "$CAPTURES"
+	f=$CAPTURES/$(date +%Y%m%d-%H%M%S)-$IF.pcap
+	echo "Capturing on $IF into $f"
+	echo "Stop with Ctrl+C (Onsei key + C). Open the file in Wireshark."
+	echo
+	tcpdump -i "$IF" -n -q --print -w "$f" 2>&1
+	echo
+	ls -l "$f" 2>/dev/null
+	pause
+	;;
+route)
+	ask "Host" "1.1.1.1"
+	mtr "$REPLY"
+	;;
+speed)
+	echo "Speed test server on $IF ($ADDR)."
+	echo "On the computer run:  iperf3 -c ${ADDR%/*}"
+	echo "Stop with Ctrl+C."
+	echo
+	iperf3 -s -1 2>&1
+	pause
+	;;
+*)
+	echo "usage: deck-net devices|ports|capture|route|speed"
+	exit 1
+	;;
+esac

@@ -1,0 +1,33 @@
+#!/bin/sh
+# say: text to speech with flite (CMU), through the speaker or headphones.
+#   say "some text"     say -f FILE
+# flite lives on the SD card in /data/.deck/extras (copied by `make deploy`),
+# not in the RAM rootfs.
+X=/data/.deck/extras
+if [ ! -x "$X/bin/flite" ]; then
+	echo "say: flite is not installed in $X (make deploy copies it)" >&2
+	exit 1
+fi
+export LD_LIBRARY_PATH="$X/lib"
+if [ "$1" = -f ]; then
+	# Notes are Markdown-ish: drop heading, list and quote markers and
+	# emphasis, so "# Monday" is read as "Monday", not "number sign Monday".
+	t=/tmp/say.$$.txt
+	trap 'rm -f "$t"' EXIT
+	trap 'exit 1' TERM INT
+	# One sentence per line (and per line of the note), each spoken by its
+	# own flite run: the restart gives the pause that the kal16 voice barely
+	# makes at a period (this flite ignores SSML <break>). Blank line: a
+	# longer, paragraph pause.
+	sed -e 's/^[[:space:]]*\(#\+\|[-*+>]\|[0-9]\+[.)]\)[[:space:]]*//' \
+	    -e 's/[*_`]//g' \
+	    -e 's/\([.!?;:]\)[[:space:]]\{1,\}/\1\n/g' "$2" > "$t" || exit 1
+	while IFS= read -r line; do
+		case "$line" in
+		*[[:alnum:]]*) "$X/bin/flite" -t "$line" & wait $! ;;
+		*) sleep 0.4 & wait $! ;;
+		esac
+	done < "$t"
+	exit 0
+fi
+exec "$X/bin/flite" -t "$*"

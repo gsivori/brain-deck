@@ -1,0 +1,18 @@
+buildbrain/
+*.log
+.fseventsd/
+out/
+keys/
+backup/
+games/
+# Per-machine make settings (paths to your own files)
+local.mk
+# Out-of-tree module build outputs (make kernel)
+kernel/modules/*/*.o
+kernel/modules/*/*.ko
+kernel/modules/*/*.mod
+kernel/modules/*/*.mod.c
+kernel/modules/*/.*.cmd
+kernel/modules/*/Module.symvers
+kernel/modules/*/modules.order
+.DS_Store

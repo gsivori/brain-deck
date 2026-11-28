@@ -1,0 +1,7 @@
+config BR2_PACKAGE_TERMINUS_FONT
+	bool "terminus-font"
+	help
+	  Terminus monospaced bitmap fonts (normal and bold), installed
+	  as Linux console fonts (PSF) in /usr/share/consolefonts.
+
+	  https://terminus-font.sourceforge.net/

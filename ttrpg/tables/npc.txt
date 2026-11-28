@@ -1,0 +1,2 @@
+# A quick NPC: {table} rolls on another table, {dice} rolls dice.
+A {npc-trait} {npc-job} named {npc-name}, who wants {npc-want}

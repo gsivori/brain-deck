@@ -1,0 +1,72 @@
+#!/bin/sh
+# USB gadget: one cable, two functions.
+#   - serial (CDC ACM): /dev/tty.usbmodem* on macOS, login via getty on ttyGS0
+#   - Ethernet (CDC ECM): interface usb0 here, configured by /etc/network/interfaces
+# Fixed MAC addresses keep the host from seeing a "new" adapter every boot.
+#
+# Then the port's role as last chosen in Settings > USB (/data/.deck/usb-role,
+# written by deck): "host" (Accessories: the powered hub with Wi-Fi, Bluetooth
+# and charging) unless "gadget" (Computer: this cable link) was chosen.
+ROLE=/sys/kernel/debug/usb/ci_hdrc.0/role
+ROLE_PREF=/data/.deck/usb-role
+
+G=/sys/kernel/config/usb_gadget/deck
+
+start() {
+	grep -q ' /sys/kernel/config ' /proc/mounts ||
+		mount -t configfs configfs /sys/kernel/config || return 1
+	[ -d "$G" ] && return 0
+
+	udc=$(ls /sys/class/udc 2>/dev/null | head -n 1)
+	if [ -z "$udc" ]; then
+		echo "usbgadget: no USB device controller (is usb0 dr_mode=peripheral?)"
+		return 1
+	fi
+
+	mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" \
+		"$G/functions/acm.usb0" "$G/functions/ecm.usb0"
+	echo 0x1d6b > "$G/idVendor"   # Linux Foundation
+	echo 0x0104 > "$G/idProduct"  # Multifunction Composite Gadget
+	echo 0x0200 > "$G/bcdUSB"
+	# Composite device with interface association descriptors.
+	echo 0xef > "$G/bDeviceClass"
+	echo 0x02 > "$G/bDeviceSubClass"
+	echo 0x01 > "$G/bDeviceProtocol"
+	echo SHARP > "$G/strings/0x409/manufacturer"
+	echo brain-deck > "$G/strings/0x409/product"
+	echo pwh7800 > "$G/strings/0x409/serialnumber"
+	echo "Serial + Ethernet" > "$G/configs/c.1/strings/0x409/configuration"
+	echo 250 > "$G/configs/c.1/MaxPower"
+
+	echo 02:42:de:c0:00:01 > "$G/functions/ecm.usb0/dev_addr"   # Brain side
+	echo 02:42:de:c0:00:02 > "$G/functions/ecm.usb0/host_addr"  # host side
+
+	ln -s "$G/functions/acm.usb0" "$G/configs/c.1/"
+	ln -s "$G/functions/ecm.usb0" "$G/configs/c.1/"
+	echo "$udc" > "$G/UDC"
+
+	if [ -w "$ROLE" ]; then
+		role=$(cat "$ROLE_PREF" 2>/dev/null)
+		[ "$role" = gadget ] || role=host
+		# Right after the gadget is bound, starting the host controller can
+		# time out ("controller refused to start: -110"), leaving no role at
+		# all; a later try works. The write fails in that case: retry.
+		n=0
+		until grep -q "^$role" "$ROLE"; do
+			[ $n -eq 5 ] && { echo "usbgadget: $role role failed"; break; }
+			[ $n -gt 0 ] && sleep 1
+			echo "$role" > "$ROLE" 2>/dev/null
+			n=$((n + 1))
+		done
+	fi
+}
+
+stop() {
+	[ -d "$G" ] && echo "" > "$G/UDC"
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+esac

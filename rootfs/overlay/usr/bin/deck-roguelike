@@ -1,0 +1,37 @@
+#!/bin/sh
+# Games > Roguelikes: run one with its saves, scores and options on the SD
+# card, in /data/games/<game> (also its HOME and working directory).
+game=$1
+dir=/data/games/$game
+if ! mkdir -p "$dir" 2>/dev/null; then
+	printf '\n /data is not mounted: no place for saves.\n\n [Enter/Back] back '
+	deck-key >/dev/null
+	exit 1
+fi
+cd "$dir" || exit 1
+export HOME="$dir"
+export LANG=C.UTF-8                   # Angband refuses to start without UTF-8
+case $game in
+rogue)
+	exec rogue ;;
+moria)
+	touch scores
+	exec moria ;;
+angband)
+	exec angband ;;
+brogue)
+	# Brogue draws a fixed 100x34 screen: 6x12 gives 142x40 on the Brain.
+	# deck puts the user's font back afterwards.
+	loadfont < /usr/share/consolefonts/spleen-6x12.psfu
+	exec brogue ;;
+nethack)
+	# HACKDIR: the read-only data linked in, plus the files it writes.
+	for f in /usr/share/nethack/*; do ln -sf "$f" .; done
+	mkdir -p save
+	touch perm record logfile xlogfile livelog
+	export HACKDIR="$dir"
+	exec nethack ;;
+*)
+	echo "deck-roguelike: unknown game: $game" >&2
+	exit 1 ;;
+esac

@@ -1,0 +1,4 @@
+127.0.0.1	localhost
+127.0.1.1	buildroot
+# The machine on the USB cable; rewritten by /etc/udhcpc-usb0.sh.
+10.42.0.2 computer

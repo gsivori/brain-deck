@@ -1,0 +1,4 @@
+config BR2_PACKAGE_DECK_LAUNCHER
+	bool "deck-launcher"
+	help
+	  Keyboard-driven home screen for brain-deck (runs on tty1).

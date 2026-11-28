@@ -1,0 +1,17 @@
+Build without libxml2's debug module
+
+Buildroot builds libxml2 --without-debug, so xmlDebugDumpAttrList() is
+missing. shell_print_node() only prints the article element (or the
+whole document), never an attribute node: drop that branch.
+
+--- a/src/rdrview.c	2026-11-20 16:58:47
++++ b/src/rdrview.c	2026-11-20 16:58:47
+@@ -503,8 +503,6 @@
+ 
+ 	if (node->type == XML_DOCUMENT_NODE)
+ 		xmlDocDump(fp, (xmlDocPtr) node);
+-	else if (node->type == XML_ATTRIBUTE_NODE)
+-		xmlDebugDumpAttrList(fp, (xmlAttrPtr) node, 0);
+ 	else
+ 		xmlElemDump(fp, node->doc, node);
+ 

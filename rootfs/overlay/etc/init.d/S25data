@@ -1,0 +1,41 @@
+#!/bin/sh
+# Persistent storage: the SD card's ext4 partition, mounted at /data.
+# Everything else lives in RAM and is reset on every boot.
+
+DEV=/dev/mmcblk1p2
+
+case "$1" in
+	start)
+		mkdir -p /data
+		# The SD card is probed in parallel with early userspace.
+		i=0
+		while [ ! -b "$DEV" ] && [ $i -lt 30 ]; do
+			sleep 0.1
+			i=$((i + 1))
+		done
+		if mount -t ext4 -o noatime "$DEV" /data; then
+			mkdir -p /data/notes /data/games
+		else
+			echo "data: cannot mount $DEV at /data"
+		fi
+		# SSH state (symlinked from /etc/dropbear and /root/.ssh). Without the
+		# SD card these land in RAM and the host key changes each boot.
+		mkdir -p /data/.deck/dropbear
+		mkdir -p -m 700 /data/.deck/ssh
+		mkdir -p -m 700 /data/.deck/bluetooth   # /var/lib/bluetooth
+		mkdir -p /data/.deck/links /data/.deck/irssi   # ~/.links, ~/.irssi
+		# Random seed kept across boots: credits the kernel RNG right away, so
+		# nothing (D-Bus machine id, SSH) waits seconds for entropy. Replaces
+		# Buildroot's S20seedrng, which ran before /data and kept it in RAM.
+		seedrng -d /data/.deck/seedrng >/dev/null 2>&1
+		;;
+	stop)
+		seedrng -d /data/.deck/seedrng >/dev/null 2>&1   # save a fresh seed
+		sync
+		umount /data 2>/dev/null
+		;;
+	*)
+		echo "Usage: $0 {start|stop}"
+		exit 1
+		;;
+esac

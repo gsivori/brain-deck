@@ -1,0 +1,46 @@
+#!/bin/sh
+# Deck-terminal mode: a shell on the computer at the other end of the USB
+# cable. The Brain is only keyboard and screen.
+#
+# The target ("user@host") is kept in /data/.deck/remote and asked for on
+# first use. The host gets 10.42.0.2 on the USB link (fixed host MAC in
+# S30usbgadget), or the sharing router with Internet Sharing; over Wi-Fi it
+# is the Mac on the LAN (udhcpc-wlan0.sh): /etc/hosts calls it "computer",
+# which is the default. The host must run an SSH server
+# (macOS: System Settings > General > Sharing > Remote Login).
+
+CONF=/data/.deck/remote
+KEY=/data/.deck/ssh/id_dropbear
+[ -f "$KEY" ] || dropbearkey -t ed25519 -f "$KEY" >/dev/null 2>&1
+
+ask_target() {
+	printf 'User name on the computer: '
+	read -r user || exit 0
+	printf 'Host [computer]: '
+	read -r host || exit 0
+	[ -n "$user" ] || { echo "No user name given."; return 1; }
+	echo "${user}@${host:-computer}" > "$CONF"
+}
+
+clear
+[ -s "$CONF" ] || ask_target || exit 0
+
+while :; do
+	target=$(cat "$CONF")
+	# Saved before "computer" existed: follow the computer to its sharing address.
+	[ "${target#*@}" = 10.42.0.2 ] && target="${target%@*}@computer"
+	echo "Connecting to $target ..."
+	# -y: accept a host key the first time (stored in /root/.ssh, on /data);
+	# a *changed* key still fails. -i: our key, if its public half is in the
+	# computer's ~/.ssh/authorized_keys (else dbclient asks for the password).
+	dbclient -y -i "$KEY" "$target" && exit 0
+	echo
+	echo "Connection to $target ended with an error."
+	printf '[Enter/Back] back to menu   [c] change target   [r] retry '
+	answer=$(deck-key)
+	case "$answer" in
+		c|C) clear; ask_target || exit 0 ;;
+		r|R) clear ;;
+		*) exit 0 ;;
+	esac
+done

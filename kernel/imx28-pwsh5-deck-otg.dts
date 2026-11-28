@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: GPL-2.0
+// brain-deck: micro-USB port that can switch roles by software
+// (deck menu "USB: ..." writes /sys/kernel/debug/usb/ci_hdrc.0/role).
+//
+// The ID pin is not usable on the PW-H7800 (OTGSC.ID stays 1 with an OTG
+// adapter plugged in), so the port boots as a gadget and is switched to host
+// only on request. VBUS is never driven by the Brain: accessories need a hub
+// with its own power port, which then also powers the Brain. This avoids two
+// 5 V sources fighting when the hub feeds power back into the port.
+#include "imx28-pwsh5-deck.dts"
+
+&usb0 {
+	dr_mode = "otg";
+	/delete-property/ vbus-supply;
+};

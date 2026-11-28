@@ -1,0 +1,9 @@
+# Weather for the day. Weights: "3x " in front makes an entry three times as likely.
+4x Clear skies, mild
+3x Overcast, a cool wind
+2x Light rain on and off
+Heavy rain: travel at half speed, disadvantage on Perception (sight and hearing)
+Thick fog until noon: visibility {1d6}0 feet
+Thunderstorm in the evening
+Unseasonably hot: Con save DC 10 each hour of travel or a level of exhaustion
+Bitter cold and sleet

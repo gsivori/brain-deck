@@ -1,0 +1,27 @@
+#!/bin/sh
+# Wait for one key, without Enter, and print it: "enter", "back" (the
+# Back/Home key, a lone ESC, or Left), "up", "down", "pgup", "pgdn", or the
+# character itself (other escape sequences: "other"). For the scripts' "[Enter] back" prompts and
+# one-key menus, so Back and Left return wherever Enter does.
+#
+#   deck-key -t N   gives up after N seconds (at most 25) and prints "none"
+old=$(stty -g 2>/dev/null)
+if [ "$1" = -t ]; then
+	stty -icanon -echo min 0 time $(($2 * 10)) 2>/dev/null
+else
+	stty -icanon -echo min 1 time 0 2>/dev/null
+fi
+# One read: an arrow's escape sequence arrives in one piece.
+k=$(dd bs=8 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')
+[ -n "$old" ] && stty "$old"
+case "$k" in
+'') [ "$1" = -t ] && echo none || echo enter ;;
+0a|0d) echo enter ;;
+1b|1b5b44|1b4f44) echo back ;;
+1b5b41|1b4f41) echo up ;;
+1b5b42|1b4f42) echo down ;;
+1b5b357e) echo pgup ;;
+1b5b367e) echo pgdn ;;
+1b*) echo other ;;
+*) printf "\\$(printf %03o "0x${k%"${k#??}"}")\n" ;;
+esac
