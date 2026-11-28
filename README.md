@@ -102,7 +102,7 @@ own device tree and must not use these charger values untested.
   `# headings` for scenes, and while a session is open the tools add to it with `a` (a statblock,
   spell or item as a link, an encounter, a table roll). Enter on a line opens what it refers to
   (an encounter lists its monsters); `o` edits the file in nano (to reorder or write long notes).
-  `make ttrpg` converts your own EncounterPlus compendiums (`TTRPG_SRC`, set on the command
+  `make ttrpg` converts your own exported statblocks (monsters, spells, items; `TTRPG_SRC`, set on the command
   line or in `local.mk`) with `tools/ttrpg-convert.py` and copies them to `/data/ttrpg`: personal use, never in the
   image or this repo. Tables are `/data/ttrpg/tables/<name>.txt`, one entry per line (`3x ` weighs
   one, a book's `1-4.` ranges work, `{2d6}` rolls dice, `{name}` rolls on another table,
@@ -177,7 +177,7 @@ driver) and `extras/` (programs kept on the SD card, such as flite and deck-dm).
 
 Per-machine settings go in `local.mk` (git-ignored), e.g.:
 
-    TTRPG_SRC = /Volumes/<disk>/<EncounterPlus compendiums>
+    TTRPG_SRC = /Volumes/<disk>/<your exported statblocks>
     DMG_PDF = /Volumes/<disk>/<Dungeon Master's Guide>.pdf
     BRAIN = root@10.42.0.1
 
@@ -190,7 +190,7 @@ Over the USB cable (Brain running and plugged in, Settings > USB set to Computer
     make settime     # set clock + RTC and time zone from the Mac (re-run after DST changes)
     make grow-data   # once per card: back up /data to backup/, make /data fill the card
     make games       # download tools/games.list into games/, copy to /data/games
-    make ttrpg       # your EncounterPlus data and DMG tables to /data/ttrpg (TTRPG_SRC, DMG_PDF)
+    make ttrpg       # your exported statblocks and DMG tables to /data/ttrpg (TTRPG_SRC, DMG_PDF)
 
 Where the Brain is: `tools/brain-addr.sh` tries the cable (`10.42.0.1`, or the
 address macOS Internet Sharing leased it), then Wi-Fi (`brain-deck`, the name it
@@ -255,3 +255,34 @@ SSH answers on the USB link and, with Wi-Fi up, on the Wi-Fi address.
     screen /dev/tty.usbmodem* 115200
 
 Log in as `root`. Quit `screen` with `Ctrl-a k`.
+
+## Issues
+
+Report bugs and findings in the repository's
+[Issues](https://github.com/gsivori/brain-deck/issues). Hardware findings
+(register dumps, what a peripheral or dongle does) are welcome too. Include:
+
+- the model (PW-H7800 or another Brain) and what's plugged in (hub, dongle, keyboard)
+- what you did, what you expected and what happened, and whether it repeats
+- the USB mode (Computer or Accessories) and whether it booted on battery or USB
+- logs from the Brain, if you can reach it: `dmesg`, `/var/log/messages`,
+  `/tmp/boot-times`, and `/data/.deck/wifi.log` or `/data/.deck/charge.log`
+  for Wi-Fi or charging
+
+Check logs before posting them: they can contain your network names and addresses.
+
+## Contributing
+
+Pull requests are welcome. Before you start:
+
+- Read `AGENTS.md`: how to build, deploy and test, and the known hardware
+  hazards (charger values, warm reboots, U-Boot recovery).
+- Change this repo, not `buildbrain/`; kernel fixes go in `kernel/patches/`.
+- Test on a Brain, not only the build, and say in the pull request what you
+  checked on the device. If you can't test some of it, say what's untested.
+- Don't write power or pinmux registers with values that weren't measured, and
+  put new measurements in `docs/`.
+- Keep book-derived or other copyrighted game data out of the repo: `make
+  ttrpg` reads it from your own files into `out/` only.
+- Ideas not started yet are in `docs/BACKLOG.md`; what was removed from the image is
+  in `docs/TRIMMED.md`.
