@@ -286,3 +286,8 @@ Pull requests are welcome. Before you start:
   ttrpg` reads it from your own files into `out/` only.
 - Ideas not started yet are in `docs/BACKLOG.md`; what was removed from the image is
   in `docs/TRIMMED.md`.
+
+## License
+
+GPL-2.0-only (`LICENSE`), the kernel's license. Downloaded and built
+software (buildbrain, Buildroot packages, fonts, games) keeps its own license.
