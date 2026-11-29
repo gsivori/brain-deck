@@ -7,6 +7,11 @@
 # Then the port's role as last chosen in Settings > USB (/data/.deck/usb-role,
 # written by deck): "host" (Accessories: the powered hub with Wi-Fi, Bluetooth
 # and charging) unless "gadget" (Computer: this cable link) was chosen.
+#
+#   S30usbgadget relink   in Computer mode: switch the port to host and back,
+#                         as Settings > USB twice does. The computer then sees
+#                         the cable unplugged and plugged in again, which
+#                         brings back a link it stopped answering on.
 ROLE=/sys/kernel/debug/usb/ci_hdrc.0/role
 ROLE_PREF=/data/.deck/usb-role
 
@@ -48,17 +53,28 @@ start() {
 	if [ -w "$ROLE" ]; then
 		role=$(cat "$ROLE_PREF" 2>/dev/null)
 		[ "$role" = gadget ] || role=host
-		# Right after the gadget is bound, starting the host controller can
-		# time out ("controller refused to start: -110"), leaving no role at
-		# all; a later try works. The write fails in that case: retry.
-		n=0
-		until grep -q "^$role" "$ROLE"; do
-			[ $n -eq 5 ] && { echo "usbgadget: $role role failed"; break; }
-			[ $n -gt 0 ] && sleep 1
-			echo "$role" > "$ROLE" 2>/dev/null
-			n=$((n + 1))
-		done
+		set_role "$role"
 	fi
+}
+
+# Right after the gadget is bound, starting the host controller can time out
+# ("controller refused to start: -110"), leaving no role at all; a later try
+# works. The write fails in that case: retry.
+set_role() {
+	n=0
+	until grep -q "^$1" "$ROLE"; do
+		[ $n -eq 5 ] && { echo "usbgadget: $1 role failed"; return 1; }
+		[ $n -gt 0 ] && sleep 1
+		echo "$1" > "$ROLE" 2>/dev/null
+		n=$((n + 1))
+	done
+}
+
+relink() {
+	grep -q '^gadget' "$ROLE" 2>/dev/null || { echo "usbgadget: not in Computer mode"; return 1; }
+	set_role host
+	sleep 1
+	set_role gadget
 }
 
 stop() {
@@ -68,5 +84,6 @@ stop() {
 case "$1" in
 	start) start ;;
 	stop) stop ;;
-	*) echo "Usage: $0 {start|stop}"; exit 1 ;;
+	relink) relink ;;
+	*) echo "Usage: $0 {start|stop|relink}"; exit 1 ;;
 esac
