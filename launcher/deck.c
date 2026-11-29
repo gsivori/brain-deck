@@ -63,8 +63,9 @@ static const struct { const char *label, *file[NSIZES]; } faces[] = {
 };
 #define NFACES (int)(sizeof faces / sizeof faces[0])
 
-static int font = 2;            /* size: Medium by default */
-static int face;                /* Spleen by default */
+static int font = 1;            /* size in use: Small by default */
+static int size_pref = 1;       /* size chosen; font differs when the face lacks it */
+static int face = 5;            /* UW ttyp0 by default */
 static struct termios saved_tty;
 static char status[128];        /* one-shot message for the footer */
 static int full_redraw = 1;     /* screen may not match what draw() last showed */
@@ -1854,7 +1855,7 @@ static void settings_screen(void)
 			break;
 		case 4:
 			face = (face + 1) % NFACES;
-			font = nearest_size(font);
+			font = nearest_size(size_pref);
 			apply_font();
 			pref_save(FACE_PREF, face);
 			break;
@@ -1862,6 +1863,7 @@ static void settings_screen(void)
 			do                      /* the next size this font has */
 				font = (font + 1) % NSIZES;
 			while (!faces[face].file[font]);
+			size_pref = font;
 			apply_font();
 			pref_save(SIZE_PREF, font);
 			break;
@@ -1928,9 +1930,11 @@ int main(void)
 	touch_open();
 
 	/* The old setting had no 10x20: its Small/Medium/Large are 0, 2, 3. */
-	font = pref_load(SIZE_PREF, NSIZES, (int[]){ 0, 2, 3 }[pref_load(OLD_SIZE_PREF, 3, 1)]);
+	if (access(OLD_SIZE_PREF, F_OK) == 0)
+		size_pref = (int[]){ 0, 2, 3 }[pref_load(OLD_SIZE_PREF, 3, 1)];
+	size_pref = pref_load(SIZE_PREF, NSIZES, size_pref);
 	face = pref_load(FACE_PREF, NFACES, face);
-	font = nearest_size(font);
+	font = nearest_size(size_pref);
 	theme = pref_load(THEME_PREF, NTHEMES, theme);
 	light = pref_load(LIGHT_PREF, 2, light);
 	apply_font();

@@ -13,7 +13,8 @@ TERMINUS_FONT_DEPENDENCIES = host-python3
 # The sizes the launcher offers (8x16, 10x20, 12x24, 16x32), normal (n)
 # and bold (b). "ter-v" is the full 512-glyph
 # console set (box drawing, Latin, Greek, Cyrillic), as Spleen's.
-TERMINUS_FONT_FILES = $(foreach s,16 20 24 32,$(foreach w,n b,ter-v$(s)$(w).psf))
+# Plus 8x14 for Brogue (deck-roguelike): 106x34 cells fill the 854x480 screen.
+TERMINUS_FONT_FILES = $(foreach s,16 20 24 32,$(foreach w,n b,ter-v$(s)$(w).psf)) ter-v14n.psf
 
 define TERMINUS_FONT_BUILD_CMDS
 	$(MAKE) -C $(@D) INT=$(HOST_DIR)/bin/python3 $(TERMINUS_FONT_FILES)

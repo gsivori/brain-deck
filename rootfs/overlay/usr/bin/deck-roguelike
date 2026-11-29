@@ -20,9 +20,9 @@ moria)
 angband)
 	exec angband ;;
 brogue)
-	# Brogue draws a fixed 100x34 screen: 6x12 gives 142x40 on the Brain.
-	# deck puts the user's font back afterwards.
-	loadfont < /usr/share/consolefonts/spleen-6x12.psfu
+	# Brogue draws a fixed 100x34 screen: Terminus 8x14 gives 106x34 on the
+	# Brain, filling the screen. deck puts the user's font back afterwards.
+	loadfont < /usr/share/consolefonts/ter-v14n.psf
 	exec brogue ;;
 nethack)
 	# HACKDIR: the read-only data linked in, plus the files it writes.

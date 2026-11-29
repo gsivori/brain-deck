@@ -11,6 +11,17 @@ charger and power settings in `deckd` were measured on one PW-H7800 (register
 dumps in `docs/`); other Sx5 models likely match, other generations need their
 own device tree and must not use these charger values untested.
 
+## Screenshots
+
+Captured from the Brain's framebuffer (854x480).
+
+| | |
+|---|---|
+| ![Home screen](docs/screenshots/home.png) Home screen | ![Read article](docs/screenshots/read-article.png) Internet > Read article: bookmarks saved for offline reading (`*`) |
+| ![Reader mode](docs/screenshots/reader.png) A saved article in reader mode ([List of fallacies](https://en.wikipedia.org/wiki/List_of_fallacies), Wikipedia, CC BY-SA 4.0) | ![Dice](docs/screenshots/dice.png) Dungeon master's tools: a dice roll |
+| ![Session prep](docs/screenshots/session-prep.png) Session prep: the example session | ![Battery health](docs/screenshots/battery-health.png) Settings > Battery health |
+| ![Settings](docs/screenshots/settings-ibm-vga.png) Settings, in the IBM VGA font | ![Brogue](docs/screenshots/brogue.png) Brogue CE |
+
 ## Layout
 
 | Path | What |
@@ -27,6 +38,10 @@ own device tree and must not use these charger values untested.
 ## On the device
 
 - The LCD shows the home screen. Arrows move, Enter/Right opens, Back/Home/Left returns.
+- **Remote (computer on USB)** opens an SSH shell on the computer (`deck-remote`; target in
+  `/data/.deck/remote`). If the computer doesn't answer and USB is in Computer mode, it first
+  resets the link (switches the port to Accessories and back, as you would in Settings > USB:
+  `S30usbgadget relink`) and waits up to about 20 s for it to come back.
 - **Notes** are plain text files in `/data/notes`, edited with nano (`^O` save, `^X` exit).
   `/data` is the SD card's ext4 partition; everything else is in RAM and resets at boot.
 - **Settings** groups USB, Bluetooth, Sound, Text font, Text size, Theme (Amber, Green phosphor, Nord;
@@ -37,7 +52,7 @@ own device tree and must not use these charger values untested.
   normal on battery, gaps while off or asleep), the charge/discharge rate and time to full/empty, from
   `/data/.deck/battery.log` (deckd, one line a minute). The chart takes the rows the text leaves;
   with large text, Up/Down and PgUp/PgDn scroll the screen.
-- **Text font** (Settings) cycles nine hand-drawn bitmap fonts: Spleen, Terminus, Terminus Bold, Tamzen, Tamzen Bold, UW ttyp0, UW ttyp0 Bold, Leggie and IBM VGA (IBM's VGA and XGA fonts from the Oldschool PC Font Pack). The console shows each pixel on or off, so outline fonts (JetBrains Mono, Ubuntu Mono, dropped) looked jagged. Tamzen, ttyp0, Leggie and IBM are converted by `br2-external/package/bitmap-fonts/font2psf.c`, which doubles the pixels of a smaller size where a font lacks a large one. **Text size** cycles Very small / Small / Medium / Large: cells about 16, 20, 24 and 32 pixels tall (8x16 / 10x20 / 12x24 / 16x32 is 106x30, 85x24, 71x20 and 53x15 characters; ttyp0 uses 8x16 / 9x18 / 11x22 / 14x30, Leggie 9x16 / 9x18 / 12x24 / 18x32, IBM 9x16 / 12x20 / 12x24 / 16x32). Spleen has no size near 10x20 and skips Small (changing the font picks its nearest size). Both are remembered.
+- **Text font** (Settings) cycles nine hand-drawn bitmap fonts: Spleen, Terminus, Terminus Bold, Tamzen, Tamzen Bold, UW ttyp0, UW ttyp0 Bold, Leggie and IBM VGA (IBM's VGA and XGA fonts from the Oldschool PC Font Pack). The console shows each pixel on or off, so outline fonts (JetBrains Mono, Ubuntu Mono, dropped) looked jagged. Tamzen, ttyp0, Leggie and IBM are converted by `br2-external/package/bitmap-fonts/font2psf.c`, which doubles the pixels of a smaller size where a font lacks a large one. **Text size** cycles Very small / Small / Medium / Large: cells about 16, 20, 24 and 32 pixels tall (8x16 / 10x20 / 12x24 / 16x32 is 106x30, 85x24, 71x20 and 53x15 characters; ttyp0 uses 8x16 / 9x18 / 11x22 / 14x30, Leggie 9x16 / 9x18 / 12x24 / 18x32, IBM 9x16 / 12x20 / 12x24 / 16x32). Spleen has no size near 10x20 and skips Small: in Spleen, Small shows as its nearest size, and other fonts go back to Small. Both are remembered; the default is UW ttyp0, Small.
 - The USB serial port still gives a root login (see below).
 - **Keyboard help**: the Sym-key layer (Sym + Q..P = 1..0, add Shift for !@#...) and mc keys.
 - **Files** opens Midnight Commander: /data left, /mnt right (mount a USB stick there).
@@ -118,8 +133,8 @@ own device tree and must not use these charger values untested.
   (`make games` downloads the starter set in `tools/games.list`; add any .z3/.z5/.z8/.zblorb file).
 - **Games > Roguelikes**: Rogue 5.4.4, Umoria 5.6, NetHack 5.0 (tty), Angband 4.2 and Brogue CE,
   all terminal builds in the image (`br2-external/package/`). `deck-roguelike` runs each with its
-  saves, scores and options in `/data/games/<game>`; Brogue needs 100x34, so it runs in Spleen
-  6x12 (142x40) and deck restores your font afterwards. The toolchain has no C++, which
+  saves, scores and options in `/data/games/<game>`; Brogue needs 100x34, so it runs in Terminus
+  8x14 (106x34, filling the screen) and deck restores your font afterwards. The toolchain has no C++, which
   rules out Umoria 5.7+, Incursion and DCSS; Frozen Depths is closed-source x86 only.
 - **Wi-Fi** (Settings) scans, connects, forgets networks and restarts (3: `deck-wifi down` then `up`) (`deck-wifi`, wpa_supplicant; the status refreshes until connected, and starts and stops are logged in `/data/.deck/wifi.log`) with a
   USB dongle on the hub, USB set to Accessories. Tested dongle: ASUS USB-N10 Nano B1 (RTL8188EUS,

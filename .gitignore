@@ -16,3 +16,8 @@ kernel/modules/*/.*.cmd
 kernel/modules/*/Module.symvers
 kernel/modules/*/modules.order
 .DS_Store
+# macOS volume folders (the project is its own volume)
+.TemporaryItems/
+.DocumentRevisions-V100/
+.Spotlight-V100/
+.Trashes/
