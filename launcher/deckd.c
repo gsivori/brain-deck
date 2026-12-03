@@ -289,6 +289,24 @@ static void run_detached(char *const argv[])
 	wait(NULL);
 }
 
+/* Run a program and wait for it, output discarded. */
+static void run_wait(char *const argv[])
+{
+	pid_t pid = fork();
+
+	if (pid == 0) {
+		int null = open("/dev/null", O_RDWR);
+
+		dup2(null, 0);
+		dup2(null, 1);
+		dup2(null, 2);
+		execvp(argv[0], argv);
+		_exit(127);
+	}
+	if (pid > 0)
+		waitpid(pid, NULL, 0);
+}
+
 /*
  * Wi-Fi: `deck-wifi up` when a dongle's wlan0 appears (it then joins a known
  * network by itself), `deck-wifi down` when it goes away. Compared by
@@ -610,9 +628,8 @@ static double now_s(void)
 }
 
 /*
- * Blocks until resume. Only the backlight is switched off: blanking the
- * framebuffer makes the Brain LCD driver gate its clock while still marked
- * enabled, after which screen updates time out until the next enable.
+ * Blocks until resume. deckd switches the backlight off; the kernel puts the
+ * panel to sleep itself (kernel/patches/0003).
  */
 /*
  * Pending timers and alarms (deck-alarm: a file each in ALARMS_DIR). The RTC
@@ -732,19 +749,8 @@ static void change_volume(int up)
 {
 	char *step[] = { "deck-sound", "vol", up ? "+" : "-", NULL };
 	char *beep[] = { "deck-voice", "beep", NULL };
-	pid_t pid = fork();
 
-	if (pid == 0) {
-		int null = open("/dev/null", O_RDWR);
-
-		dup2(null, 0);
-		dup2(null, 1);
-		dup2(null, 2);
-		execvp(step[0], step);
-		_exit(127);
-	}
-	if (pid > 0)
-		waitpid(pid, NULL, 0);
+	run_wait(step);
 	run_detached(beep);
 }
 

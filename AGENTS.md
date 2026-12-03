@@ -120,8 +120,21 @@ make ssh-key    # once: keys/deck, authorized on the Brain
   The user recovers a hang with the reset button.
 - `deckd` rewrites the charger register every 5 s: freeze it (`kill -STOP`)
   before experimenting with `HW_POWER_CHARGE`, and `kill -CONT` afterwards.
-- Don't blank the framebuffer (`FBIOBLANK`): the Brain LCD driver then stops
-  updating. Sleep only turns the backlight off.
+- Don't blank the framebuffer (`FBIOBLANK`) without testing it first: the
+  stock Brain LCD driver then stopped updating. kernel/patches/0003 should fix
+  that (disable now marks the pipe off and enable re-initialises the panel),
+  but only suspend/resume has been tested.
+- Sleep: deckd turns the backlight off, and the LCD driver puts the panel to
+  sleep (Display Off + Sleep In, patch 0003). Measured 2026-12-03: ~13 mV/h
+  asleep (was ~43), ~94 mV/h idle awake. The kernel's i.MX28 suspend is only
+  a WFI (no DRAM self-refresh), so most of what's left is SoC and DRAM.
+  Tried and dropped:
+  - CPU on the 24 MHz crystal around the WFI (CLKSEQ.BYPASS_CPU): the Brain
+    never woke up.
+  - Stopping SAIF0's MCLK to the BU26154 across suspend: sound was gone after
+    a long sleep (registers looked fine) until a reboot.
+  - Cutting the USB port's power in Accessories mode: nothing to save, the
+    Brain never supplies 5 V there.
 - `gpio-keys` must be unbound at shutdown (inittab), or warm reboots hang.
 - The console is `quiet loglevel=1`: kernel messages don't reach the LCD;
   use `dmesg` or `/var/log/messages`.

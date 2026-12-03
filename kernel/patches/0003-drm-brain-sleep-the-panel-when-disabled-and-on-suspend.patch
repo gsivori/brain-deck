@@ -1,0 +1,94 @@
+drm/brain: sleep the panel when the pipe is disabled, and on suspend
+
+brain_disable() only gated the LCDIF clock: the ILI9805 panel kept driving
+the glass (only the backlight was off), and the pipe stayed marked enabled.
+Now it sends Display Off + Sleep In first and clears ili->enabled;
+brain_enable() already sends Sleep Out + Display On. System suspend and
+resume go through drm_mode_config_helper_suspend()/resume(), so the frame is
+pushed again on wake. Also pairs brain_enable()'s drm_dev_enter() with
+drm_dev_exit().
+
+diff --git a/drivers/gpu/drm/tiny/brain.c b/drivers/gpu/drm/tiny/brain.c
+index 59c826758..f1f4e6676 100644
+--- a/drivers/gpu/drm/tiny/brain.c
++++ b/drivers/gpu/drm/tiny/brain.c
+@@ -271,13 +271,13 @@ static void brain_enable(struct drm_simple_display_pipe *pipe,
+ 
+ 	ret = brain_reset_block(ili->base);
+ 	if (ret)
+-		return;
++		goto out;
+ 
+ 	writel(CTRL1_FIFO_CLEAR, ili->base + LCDC_CTRL1 + REG_SET);
+ 
+ 	ret = brain_set_pixel_fmt(ili, plane_state);
+ 	if (ret)
+-		return;
++		goto out;
+ 
+ 	/* Unset DOTCLK */
+ 	writel(CTRL_MASTER | CTRL_DOTCLK_MODE | CTRL_BYPASS_COUNT, ili->base + LCDC_CTRL + REG_CLR);
+@@ -354,14 +354,34 @@ static void brain_enable(struct drm_simple_display_pipe *pipe,
+ 	/* Ready to transmit */
+ 	writel(CTRL_MASTER, ili->base + LCDC_CTRL + REG_SET);
+ 	ili->enabled = true;
++out:
++	drm_dev_exit(idx);
+ }
+ 
++/*
++ * brain-deck: put the panel to sleep (Display Off, Sleep In) before gating
++ * the LCDIF clock, so a disabled pipe (suspend, shutdown) doesn't leave the
++ * panel driving the glass. brain_enable() sends Sleep Out and Display On.
++ * The command bytes go out with 8-bit packaging, as brain_enable() does.
++ */
+ static void brain_disable(struct drm_simple_display_pipe *pipe)
+ {
+ 	struct brain_drm_private *ili = pipe_to_private(pipe);
++	u32 valid;
+ 
++	if (ili->enabled) {
++		ili->enabled = false;
++		valid = CTRL1_GET_BYTE_PACKAGING(readl(ili->base + LCDC_CTRL1));
++		writel(CTRL1_SET_BYTE_PACKAGING(0xf), ili->base + LCDC_CTRL1 + REG_CLR);
++		writel(CTRL1_SET_BYTE_PACKAGING(0x3), ili->base + LCDC_CTRL1 + REG_SET);
++		brain_write_byte(ili, 0x28, 0); /* Display Off */
++		mdelay(20);
++		brain_write_byte(ili, 0x10, 0); /* Sleep In */
++		mdelay(5);
++		writel(CTRL1_SET_BYTE_PACKAGING(0xf), ili->base + LCDC_CTRL1 + REG_CLR);
++		writel(CTRL1_SET_BYTE_PACKAGING(valid), ili->base + LCDC_CTRL1 + REG_SET);
++	}
+ 	clk_disable_unprepare(ili->clk_lcdif);
+-	return;
+ }
+ 
+ static void brain_fb_dirty_full(struct brain_drm_private *ili, struct drm_framebuffer *fb, struct drm_rect *rect) {
+@@ -617,6 +637,19 @@ static void brain_shutdown(struct platform_device *pdev)
+ 	drm_atomic_helper_shutdown(platform_get_drvdata(pdev));
+ }
+ 
++/* brain-deck: suspend turns the pipe off (panel asleep) and resume restores it. */
++static int __maybe_unused brain_pm_suspend(struct device *dev)
++{
++	return drm_mode_config_helper_suspend(dev_get_drvdata(dev));
++}
++
++static int __maybe_unused brain_pm_resume(struct device *dev)
++{
++	return drm_mode_config_helper_resume(dev_get_drvdata(dev));
++}
++
++static SIMPLE_DEV_PM_OPS(brain_pm_ops, brain_pm_suspend, brain_pm_resume);
++
+ static struct platform_driver brain_platform_driver = {
+ 	.probe	= brain_probe,
+ 	.remove	= brain_remove,
+@@ -624,6 +657,7 @@ static struct platform_driver brain_platform_driver = {
+ 	.driver = {
+ 		.name   = "brain",
+ 		.of_match_table = brain_of_match,
++		.pm = &brain_pm_ops,
+ 	},
+ };
+ 
