@@ -23,6 +23,12 @@ Ideas agreed on but not started, roughly in priority order.
   first. Look at it with enough battery: dmesg/`/var/log/messages` of a
   replug, the hub's devices (Wi-Fi, Bluetooth) going away, deckd's
   sourcing_vbus() and the charger while the port's power vanishes.
+- `make grow-data` can lose data: when it reformats /data it backs up and
+  restores only `notes/` and `.deck/`. `todo.txt`, `voice/`, `ttrpg/` (5E
+  drafts), `games/` (saves), `captures/` and `music/` are erased. Until
+  fixed: back up all of /data separately before resizing a used card. Fix:
+  grow-data.sh stops before fdisk/mkfs if /data holds anything besides
+  `notes`, `.deck` and `lost+found` (or back up and restore all of /data).
 - Through the user's USB-C dock, charging fails near empty (2026-11-16,
   3.39-3.45 V): "4.2V rail brown-out" every minute in charge.log, VDD5V
   ~5.0 V. A powered hub on the OTG adapter (Accessories) charged it.

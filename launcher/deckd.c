@@ -173,13 +173,14 @@ static void change_brightness(int delta)
 /*
  * The battery's voltage moves with its current (internal resistance roughly
  * 0.3-0.5 ohm), so the state-of-charge estimate corrects for it: charging at
- * 250 mA raises it ~80 mV, the system running from the battery (LCD, CPU)
+ * 250 mA raises it ~140 mV, the system running from the battery (LCD, CPU)
  * lowers it ~100 mV. Without the second, the shown value dropped 15 points
- * on unplugging. (150 mV, from one reading on 2026-11-11, overshot: on
- * 2026-11-12 plugging in moved 3723 -> 3824 mV, and an unplug read 95 %
- * against ~80 % at rest.)
+ * on unplugging. The rise, from charger on/off steps a minute apart in
+ * battery.log (2026-12): +140..146 mV at 3.7-3.9 V, +114..127 mV near full
+ * (the charge current tapers), and charging -> battery -245 mV (140 + 100).
+ * 80 mV, used before, left a ~10 point jump on plugging in.
  */
-#define RISE_CHARGE_MV   80
+#define RISE_CHARGE_MV   140
 /*
  * Started on battery (weak, see charge_tick) the charger's 250 mA goes into
  * the battery node next to the system's load, and lifts it more: switching
@@ -554,13 +555,16 @@ static int sourcing_vbus(void)
 	return sourcing;
 }
 
+/* Monotonic second of the last battery.log line; -60 logs on the next tick. */
+static double battery_logged = -60;
+
 static void charge_tick(void)
 {
 	int vbus = lradc_mv(LRADC_VDD5V), batt = battery_mv();
 	int on = power_regs && !(power_regs[HW_POWER_CHARGE / 4] & CHARGE_PWD);
 	int full = access(CHARGE_FULL_FILE, F_OK) == 0;
-	int powered = vbus >= 4000 && !sourcing_vbus(), flowing, weak;
-	static double last_restart = -60, last_log = -60;
+	int powered = vbus >= 4000 && !sourcing_vbus(), flowing, weak, sagging;
+	static double last_restart = -60;
 	int state, pct, on_battery, low_usb;
 	char hint[24] = "";
 	struct timespec ts;
@@ -577,6 +581,13 @@ static void charge_tick(void)
 	if (on && dcdc_from_usb())
 		charge_setup_wince(batt);
 	clock_gettime(CLOCK_MONOTONIC, &ts);
+	/*
+	 * Charge path down or 4.2 V rail browned out: until the restart below
+	 * takes, the system runs from the battery, so its reading is loaded (seen
+	 * 2026-12-12 at boot: 3690 mV showed 27 % for a moment, between 47 and 43).
+	 */
+	sagging = on && (charge_path_down() ||
+			 (power_regs[HW_POWER_STS / 4] & STS_DCDC_4P2_BO));
 	if (on && charge_path_down()) {
 		charge_path_restart(batt, "charge path powered up: batt=%d mV sts=0x%08X");
 	} else if (on && (power_regs[HW_POWER_STS / 4] & STS_DCDC_4P2_BO) &&
@@ -595,7 +606,7 @@ static void charge_tick(void)
 	low_usb = on && (sts & STS_DCDC_4P2_BO);
 	flowing = on && (sts & STS_CHRGSTS) && !low_usb;
 	weak = powered && !dcdc_from_usb();
-	on_battery = !powered || weak;          /* the system's load is on the battery */
+	on_battery = !powered || weak || sagging || low_usb; /* load on the battery */
 	state = flowing ? 2 : powered ? 1 : 0;
 	if (low_usb)
 		snprintf(hint, sizeof hint, "lowusb:%d", vbus);
@@ -605,8 +616,8 @@ static void charge_tick(void)
 			      (flowing ? weak ? RISE_CHARGE_WEAK_MV : RISE_CHARGE_MV : 0),
 			      state, weak, hint);
 	low_battery_beep(pct, !powered);
-	if (ts.tv_sec - last_log >= 60) {
-		last_log = ts.tv_sec;
+	if (ts.tv_sec - battery_logged >= 60) {
+		battery_logged = ts.tv_sec;
 		battery_log(batt, pct, state);
 	}
 }
@@ -680,9 +691,12 @@ static void suspend(void)
 /* Suspend (power key or lid), then reset what may have changed meanwhile. */
 static void sleep_now(double *next_charge)
 {
+	battery_logged = -60;                   /* a line just before and after */
+	charge_tick();                          /* the sleep, to measure it */
 	suspend();
 	*next_charge = 0;                       /* USB may have changed */
 	battery_reset = 1;                      /* voltage relaxed meanwhile */
+	battery_logged = -60;
 }
 
 /* True if KEY_POWER is currently held on this device. */
