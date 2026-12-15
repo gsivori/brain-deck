@@ -1,0 +1,2 @@
+# zsh login shells: the same environment as ash's (PATH, LANG, aliases).
+emulate sh -c '. /etc/profile'

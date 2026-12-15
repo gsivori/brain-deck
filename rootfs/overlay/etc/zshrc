@@ -1,0 +1,47 @@
+# Interactive zsh (started from profile.d/deck-shell.sh). Kept small: shell
+# start-up should stay well under 0.3 s on this CPU.
+
+# History on the SD card, shared as you go (each command saved right away).
+if [[ -d /data/.deck ]]; then
+	HISTFILE=/data/.deck/zsh_history
+fi
+HISTSIZE=2000
+SAVEHIST=2000
+setopt inc_append_history hist_ignore_dups hist_ignore_space
+setopt interactive_comments no_beep
+
+bindkey -e                              # Emacs keys
+
+# Completion, loaded on the first Tab: compinit alone took 0.23 s of a
+# 0.38 s start (2026-12-15). Its index (compdump) is cached on the SD card per
+# image build, since a new image brings new functions; building it takes ~7 s,
+# so a missing one is built in the background right away.
+_deck_zdump=/tmp/zcompdump
+if [[ -d /data/.deck ]]; then
+	_deck_zdump=/data/.deck/zcompdump-$(</etc/deck-build-epoch)
+	if [[ ! -e $_deck_zdump ]]; then
+		rm -f /data/.deck/zcompdump-*(N)
+		(autoload -Uz compinit; compinit -d $_deck_zdump) >/dev/null 2>&1 &!
+	fi
+fi
+_deck_complete() {
+	autoload -Uz compinit
+	compinit -C -d $_deck_zdump
+	bindkey '^I' expand-or-complete
+	unfunction _deck_complete
+	zle expand-or-complete
+}
+zle -N _deck_complete
+bindkey '^I' _deck_complete
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
+
+# Up/Down search history for what's typed so far.
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+
+# "~/notes $ " as in ash: folder in yellow, a failed command's code in red.
+PS1='%B%F{yellow}%~ %b%F{red}%(?..%?)%B%F{green}$%b%f '

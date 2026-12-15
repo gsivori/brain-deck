@@ -112,10 +112,6 @@ A key combination that cycles the text size (Settings > Text size) from any
 screen, not just the Settings menu: e.g. in probe terminals, where the
 smallest font is hard to read (user request 2026-11-10).
 
-## zsh
-Plain zsh with a small hand-written config (no Oh My Zsh): completion,
-history suggestions. Measure shell start-up; target under 0.3 s.
-
 ## E-book reading
 Plain-text books (Project Gutenberg) in a pager tuned for the screen.
 

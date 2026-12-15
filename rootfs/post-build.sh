@@ -89,3 +89,46 @@ for d in $EXTRA_DATA; do
 		ln -sfn "$X/data/$d" "$t"
 	fi
 done
+
+# zsh (interactive shell, see profile.d/deck-shell.sh): its function library
+# is 7.8 MB of RAM as installed, mostly completions for commands this system
+# doesn't have. Keep the completion system (Base, Zsh), completions for
+# commands that exist here (Unix, Linux) plus their helpers, and the line
+# editor widgets and utilities (Zle, Misc). ($BUILD_DIR is set by Buildroot.)
+ZFN="${TARGET_DIR}/usr/share/zsh/5.9/functions"
+ZSRC="${BUILD_DIR}/zsh-5.9"
+if [ -d "$ZFN" ] && [ -d "$ZSRC" ]; then
+	keep=$(mktemp)
+	ls "$ZSRC/Completion" | grep -v / >> "$keep"     # compinit, compdump, ...
+	for f in "$ZSRC"/Completion/Base/*/* "$ZSRC"/Completion/Zsh/*/* \
+		 "$ZSRC"/Functions/Zle/* "$ZSRC"/Functions/Misc/*; do
+		echo "${f##*/}" >> "$keep"
+	done
+	for f in "$ZSRC"/Completion/Unix/*/* "$ZSRC"/Completion/Linux/*/*; do
+		line=$(head -n 1 "$f")
+		case "$line" in
+		'#compdef '*) ;;
+		*) echo "${f##*/}" >> "$keep"; continue ;;    # a helper
+		esac
+		for w in ${line#\#compdef }; do
+			case "$w" in
+			-*-) ;;                                  # a context: keep
+			-*|*[!A-Za-z0-9._+-]*) continue ;;      # an option or pattern
+			*) [ -e "${TARGET_DIR}/bin/$w" ] || [ -e "${TARGET_DIR}/sbin/$w" ] ||
+			   [ -e "${TARGET_DIR}/usr/bin/$w" ] || [ -e "${TARGET_DIR}/usr/sbin/$w" ] ||
+			   continue ;;
+			esac
+			echo "${f##*/}" >> "$keep"
+			break
+		done
+	done
+	for f in "$ZFN"/*; do
+		grep -qxF "${f##*/}" "$keep" || rm -f "$f"
+	done
+	rm -f "$keep"
+	# run-help pages, the new-user wizard, and modules nothing here uses
+	rm -rf "${TARGET_DIR}/usr/share/zsh/5.9/help" "${TARGET_DIR}/usr/share/zsh/5.9/scripts"
+	for m in example zftp newuser; do
+		rm -f "${TARGET_DIR}/usr/lib/zsh/5.9/zsh/$m.so"
+	done
+fi
