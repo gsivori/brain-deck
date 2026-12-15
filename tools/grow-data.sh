@@ -1,19 +1,15 @@
 # Runs ON THE BRAIN (sent by `make grow-data`), with a tar of the Mac-side
-# backup of /data (notes/ and .deck/) on stdin. Makes /data fill the SD card:
+# backup of all of /data on stdin. Makes /data fill the SD card:
 #   1. extend partition 2 to the end of the card (start sector unchanged)
 #   2. if the filesystem is smaller than the partition, recreate it with this
 #      system's mkfs.ext4 and restore the backup. (Recreating, not resizing:
 #      the stock image's ext4 uses features this e2fsprogs cannot check.)
+# The tar is read straight into the new filesystem, not staged: /tmp is RAM,
+# too small for music and games. The Mac checked the backup is complete.
 set -e
 DISK=/dev/mmcblk1
 PART=${DISK}p2
-
-stage=$(mktemp -d)
-tar -xf - -C "$stage"
-if [ ! -d "$stage/notes" ] || [ ! -d "$stage/.deck" ]; then
-	echo "grow-data: no backup received from the Mac; nothing changed"
-	exit 1
-fi
+exec 3<&0 </dev/null                   # the backup; nothing else may read it
 
 grep -q " /data " /proc/mounts || /etc/init.d/S25data start
 part_kb=$(( $(cat /sys/class/block/mmcblk1p2/size) / 2 ))
@@ -25,6 +21,7 @@ need_fs=$(( fs_kb * 10 < part_kb * 9 ))
 if [ $need_part = 0 ] && [ $need_fs = 0 ]; then
 	echo "grow-data: /data already fills the card"
 	df -h /data
+	cat <&3 >/dev/null                  # let the Mac's tar finish cleanly
 	exit 0
 fi
 
@@ -48,9 +45,8 @@ if ! grep -q " /data " /proc/mounts; then
 	echo "grow-data: new filesystem did not mount; the backup on the Mac is intact"
 	exit 1
 fi
-cp -a "$stage/notes/." /data/notes/
-cp -a "$stage/.deck/." /data/.deck/
+tar -xf - -C /data <&3 || {
+	echo "grow-data: restore failed part-way; the backup on the Mac is intact"; exit 1; }
 sync
-rm -rf "$stage"
-echo "grow-data: restored notes and settings"
+echo "grow-data: restored all of /data"
 df -h /data

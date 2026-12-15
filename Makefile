@@ -172,9 +172,11 @@ grow-data:
 	$(eval BACKUP := backup/$(shell date +%Y%m%d-%H%M%S))
 	mkdir -p $(BACKUP)
 	$(SSH) $(BRAIN) 'fdisk -l /dev/mmcblk1' > $(BACKUP)/mmcblk1.fdisk
-	rsync -a -e "$(SSH)" $(BRAIN):/data/notes $(BACKUP)/
-	rsync -a -e "$(SSH)" $(BRAIN):/data/.deck $(BACKUP)/
-	test -d $(BACKUP)/notes && test -d $(BACKUP)/.deck
-	@echo "Backed up partition table and /data to $(BACKUP)"
-	COPYFILE_DISABLE=1 tar -C $(BACKUP) --no-xattrs --uid 0 --gid 0 -cf - notes .deck \
+	rsync -a --exclude=/lost+found -e "$(SSH)" $(BRAIN):/data/ $(BACKUP)/data/
+	test -d $(BACKUP)/data/notes && test -d $(BACKUP)/data/.deck
+	@# Everything arrived (a case-insensitive Mac disk would merge names).
+	test "$$($(SSH) $(BRAIN) 'find /data -xdev ! -path "/data/lost+found*" | wc -l')" \
+		-eq "$$(find $(BACKUP)/data | wc -l)"
+	@echo "Backed up partition table and all of /data to $(BACKUP)"
+	COPYFILE_DISABLE=1 tar -C $(BACKUP)/data --no-xattrs --uid 0 --gid 0 -cf - . \
 		| $(SSH) $(BRAIN) "$$(cat tools/grow-data.sh)"

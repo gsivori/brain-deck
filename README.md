@@ -227,8 +227,8 @@ card removed. To recover, put the card in the Mac and copy the original
 `deploy` keeps the previous files as `*.prev` on the boot partition: if a new
 kernel does not boot, put the card in the Mac and rename them back.
 `grow-data` recreates the `/data` filesystem (the stock image's ext4 uses
-features this e2fsprogs cannot check) and restores notes and settings from the
-backup it just made.
+features this e2fsprogs cannot check) and restores all of `/data` from the
+backup it just made; it stops before formatting unless every file arrived.
 
 First install, by SD card: flash buildbrain's `sd_buildroot.img`, copy
 `nk/edsh5exe.bin` to the root of the boot partition (direct boot), then:
