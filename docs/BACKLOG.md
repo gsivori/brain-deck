@@ -9,8 +9,11 @@ Ideas agreed on but not started, roughly in priority order.
   (UDC state `suspended`/`powered`, Mac shows no device). Workaround:
   replug into a port directly on the Mac, or on the Brain:
   `echo disconnect > /sys/class/udc/ci_hdrc.0/soft_connect; sleep 1;
-  echo connect > /sys/class/udc/ci_hdrc.0/soft_connect`. Fix idea: deckd
-  does that soft reconnect after resume if the state is `suspended`.
+  echo connect > /sys/class/udc/ci_hdrc.0/soft_connect`. After a sleep,
+  deckd now relinks by itself (S30usbgadget relink) if the state is still
+  `suspended`/`powered` about 8 s after resume; deployed 2026-12-15, the
+  stuck case not yet seen with it. A stuck link after a replug (no sleep)
+  is not covered.
 - The Brain isn't detected through the user's USB-C dock (2026-11-09);
   direct Mac ports work.
 - Reset button while charging can hang the next boot at the U-Boot screen

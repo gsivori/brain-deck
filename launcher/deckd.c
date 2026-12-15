@@ -688,6 +688,37 @@ static void suspend(void)
 	set_brightness(saved > 0 ? saved : bl_max);
 }
 
+/*
+ * After a resume the USB link in Computer mode can stay dead: UDC state
+ * "suspended" or "powered", no device on the computer, until a replug. Once,
+ * some seconds after resume (the host needs a moment to resume the bus), and
+ * only in one of those states, reset it as Remote does (S30usbgadget relink,
+ * which does nothing outside Computer mode). No cable ("not attached") or a
+ * working link ("configured") leaves it alone.
+ */
+#define UDC_STATE    "/sys/class/udc/ci_hdrc.0/state"
+#define USB_SETTLE_S 8
+static double usb_check_at;             /* 0: nothing to check */
+
+static void usb_link_tick(double now)
+{
+	char *relink[] = { "sh", "-c", "logger -t deckd \"USB link $(cat " UDC_STATE
+			   ") after resume: relink\"; /etc/init.d/S30usbgadget relink", NULL };
+	char st[32] = "";
+	FILE *f;
+
+	if (!usb_check_at || now < usb_check_at)
+		return;
+	usb_check_at = 0;
+	if ((f = fopen(UDC_STATE, "r"))) {
+		if (!fgets(st, sizeof st, f))
+			st[0] = 0;
+		fclose(f);
+	}
+	if (strcmp(st, "suspended\n") == 0 || strcmp(st, "powered\n") == 0)
+		run_detached(relink);
+}
+
 /* Suspend (power key or lid), then reset what may have changed meanwhile. */
 static void sleep_now(double *next_charge)
 {
@@ -697,6 +728,7 @@ static void sleep_now(double *next_charge)
 	*next_charge = 0;                       /* USB may have changed */
 	battery_reset = 1;                      /* voltage relaxed meanwhile */
 	battery_logged = -60;
+	usb_check_at = now_s() + USB_SETTLE_S;
 }
 
 /* True if KEY_POWER is currently held on this device. */
@@ -856,6 +888,7 @@ int main(void)
 		if (now_s() >= next_charge) {
 			charge_tick();
 			wifi_tick();
+			usb_link_tick(now_s());
 			next_charge = now_s() + CHARGE_PERIOD_S;
 		}
 		if (poll(fds, n, (int)((next_charge - now_s()) * 1000) + 1) < 0) {
