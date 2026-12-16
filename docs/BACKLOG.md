@@ -30,6 +30,23 @@ Ideas agreed on but not started, roughly in priority order.
   3.39-3.45 V): "4.2V rail brown-out" every minute in charge.log, VDD5V
   ~5.0 V. A powered hub on the OTG adapter (Accessories) charged it.
 
+## Sleep drain
+Asleep, the Brain still loses about 7 %/h. On 2026-12-15/16 it went from 98 %
+(4.09 V, just off the charger) to 31 % (3.61 V) in 9.5 h, about 50 mV/h, or
+40-45 mV/h once the first-hour relaxation off the charger is allowed for. A
+full charge lasts about 14 h asleep. That's about what it was before the LCD
+panel sleep (kernel patch 0003), so most of the draw is elsewhere. Test one
+suspect per night, with battery.log's lines just before and after each sleep
+and the same starting charge:
+- Wi-Fi (ath6kl/r8188eu): unload the module, or rfkill it, before sleep.
+- SD card: whether it stays powered through suspend.
+- Audio codec/amplifier, and the speaker amp's enable GPIO.
+- USB PHY/OTG and the charger state left as they were before suspend.
+- The regulators and clocks the i.MX28 keeps on in "mem" (deep). The
+  standby/mem modes and what WinCE leaves on are worth comparing.
+If a current meter or USB power meter is at hand, the sleep current itself
+would replace the night-long tests.
+
 ## Accessories (hub) as the default: what's left
 Done 2026-11-16: the Brain starts in Accessories (remembered choice), the Mac
 finds it over Wi-Fi, `computer` is the Mac on the LAN. Left: the unplug
