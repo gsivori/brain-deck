@@ -32,4 +32,7 @@ ttyGS0::respawn:/sbin/getty -L ttyGS0 0 vt100
 # source at shutdown, and that state survives a warm reset and hangs the next
 # boot (cold reset is fine). Measured: 1/4 reboots ok bound, 3/3 unbound.
 ::shutdown:/bin/sh -c 'echo gpio_keys > /sys/bus/platform/drivers/gpio-keys/unbind'
-::shutdown:/bin/umount -a -r
+# Everything but / (the initramfs, can't be unmounted) and /dev (devtmpfs,
+# held open by the consoles until init's final kill); /data is already
+# unmounted by S25data stop, or remounted read-only here if still busy.
+::shutdown:/bin/umount -a -r -t norootfs,devtmpfs
