@@ -35,15 +35,41 @@ Asleep, the Brain still loses about 7 %/h. On 2026-12-15/16 it went from 98 %
 (4.09 V, just off the charger) to 31 % (3.61 V) in 9.5 h, about 50 mV/h, or
 40-45 mV/h once the first-hour relaxation off the charger is allowed for. A
 full charge lasts about 14 h asleep. That's about what it was before the LCD
-panel sleep (kernel patch 0003), so most of the draw is elsewhere. Test one
-suspect per night, with battery.log's lines just before and after each sleep
-and the same starting charge:
-- Wi-Fi (ath6kl/r8188eu): unload the module, or rfkill it, before sleep.
-- SD card: whether it stays powered through suspend.
-- Audio codec/amplifier, and the speaker amp's enable GPIO.
-- USB PHY/OTG and the charger state left as they were before suspend.
-- The regulators and clocks the i.MX28 keeps on in "mem" (deep). The
-  standby/mem modes and what WinCE leaves on are worth comparing.
+panel sleep (kernel patch 0003), so most of the draw is elsewhere.
+
+Main suspect (from the code, 2026-12-17): Linux's "deep" sleep on the i.MX28
+is only `cpu_do_idle()` (arch/arm/mach-mxs/pm.c). PLL0 stays at 480 MHz, the
+CPU/HBUS/EMI clocks at full speed, the DRAM isn't put into self-refresh and
+VDDD isn't lowered, so asleep is about idle with the screen off. There's no
+cpufreq either. Freescale's own kernel (arch/arm/mach-mx28/pm.c plus an
+assembly routine run from on-chip SRAM) did real sleep: DRAM self-refresh,
+CPU onto the 24 MHz crystal, PLLs off, VDDD down. Windows CE on the Brain most
+likely does the same (Sharp built on Freescale's BSP; the charger setup
+already matched it).
+
+Steps:
+1. Baseline under Windows CE: charge full, boot the original dictionary
+   (no Linux), sleep overnight unplugged, note times and %. That shows what
+   the hardware reaches.
+2. Cheap check under Linux: one hour awake with the screen off against one
+   hour asleep, on battery, compared in battery.log. Nearly equal drain
+   confirms that sleep saves almost nothing.
+3. Small, safe extras to try along the way, one per night:
+   - Audio: SAIF0 clock (22.6 MHz) still runs; power the codec and speaker
+     amp down before sleep.
+   - USB0 PHY stays on (480 MHz) after unplugging; turn it off in suspend
+     when no cable is in. In Accessories mode, make sure VBUS to the hub and
+     Wi-Fi adapter is cut before sleep.
+   - SD (vddio-sd0, SSP0 57.6 MHz) and the backlight supply: small, check last.
+4. Port Freescale's sleep in stages, each checked over one night:
+   a. CPU and HBUS onto the 24 MHz crystal before idling, back on wake.
+   b. PLL0 off while asleep.
+   c. DRAM self-refresh, from a routine in on-chip SRAM.
+   d. VDDD lowered.
+   These write POWER/CLKCTRL registers: ask before each step (AGENTS.md). A
+   failed DRAM hand-off freezes the Brain until the reset button and loses
+   only the session.
+Not suspects: Wi-Fi (no adapter in Computer mode), RTC, LRADC.
 If a current meter or USB power meter is at hand, the sleep current itself
 would replace the night-long tests.
 
